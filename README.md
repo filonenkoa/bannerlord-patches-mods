@@ -2,7 +2,8 @@
 
 Patches and small, independent mods for **Mount & Blade II: Bannerlord 1.5.7**.
 
-All projects are singleplayer-only. You can install any subset; none of them requires the others.
+All projects are singleplayer-only. You can install any subset, but
+`SmithingEssentialsAllItems` is a patch for the external `SmithingEssentials` mod and requires it.
 
 ## Modules
 
@@ -11,6 +12,7 @@ All projects are singleplayer-only. You can install any subset; none of them req
 | [`CompanionRespec157`](CompanionRespec157) | Managed mod, no Harmony | Bannerlord 1.5.7 | Respec perks / attributes / focus for the main hero and companions; skill hotkeys; `Ctrl+Numpad*` sets enemy health to 1. |
 | [`WarSailsCrashFix`](WarSailsCrashFix) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony`, War Sails / NavalDLC | Prevents the naval quest from destroying an already destroyed party at the end of the set-piece battle. |
 | [`NativeBattleGuard`](NativeBattleGuard) | Native code guard, no Harmony | Bannerlord 1.5.7 | Guards two `TaleWorlds.Native.dll` battle-effect paths that dereference a null main-agent pointer after the player agent leaves the battle. |
+| [`SmithingEssentialsAllItems`](SmithingEssentialsAllItems) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony`, `SmithingEssentials` v3.4.0 | Removes Smithing Essentials' 100-damage and `blunt` filters so ordinary bows, crossbows, arrows and bolts from every mod (including RBM quivers/arrows) appear in the smelter and research/crafting catalogue. |
 
 Each module has its own README with hotkeys, exact install steps, limitations and build instructions.
 
@@ -24,6 +26,9 @@ Each module has its own README with hotkeys, exact install steps, limitations an
 For `WarSailsCrashFix`, `Bannerlord.Harmony` must also be installed and enabled. Enable it **before**
 `WarSailsCrashFix` in the mod order.
 
+For `SmithingEssentialsAllItems`, install and enable `SmithingEssentials` v3.4.0 and
+`Bannerlord.Harmony` first, then enable `SmithingEssentialsAllItems` after them.
+
 ## Compatibility
 
 - Target game version: **1.5.7** only. These projects are built against the 1.5.7 assemblies and
@@ -31,6 +36,9 @@ For `WarSailsCrashFix`, `Bannerlord.Harmony` must also be installed and enabled.
   are not supported.
 - **War Sails / NavalDLC** is optional. `CompanionRespec157` and `NativeBattleGuard` do not require it;
   `WarSailsCrashFix` only matters when the DLC is installed.
+- `SmithingEssentialsAllItems` targets **Smithing Essentials v3.4.0**. A future Smithing Essentials
+  version that renames or removes `Bowyer.IsEligible(ItemObject)` will make the patch log a failure
+  instead of applying.
 - Singleplayer only. Do not enable these in multiplayer.
 
 ## Build
@@ -45,8 +53,9 @@ Each project has its own `build.ps1`. The game path defaults to
 powershell -NoProfile -ExecutionPolicy Bypass -File .\CompanionRespec157\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\WarSailsCrashFix\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\NativeBattleGuard\build.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\SmithingEssentialsAllItems\build.ps1
 
-# or all three, with a custom game path
+# or all four, with a custom game path
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 `
   -BannerlordDir 'D:\SteamLibrary\steamapps\common\Mount & Blade II Bannerlord'
 ```
@@ -74,8 +83,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\install-module.ps1 `
 CompanionRespec157\      managed mod (source, Module\SubModule.xml, build.ps1)
 WarSailsCrashFix\        Harmony crash fix for the NavalDLC quest
 NativeBattleGuard\       native code guard (+ test\ harness for the patcher)
+SmithingEssentialsAllItems\  Harmony patch for Smithing Essentials 3.4.0
+tests\                   eligibility tests and a manual integration harness
 tools\install-module.ps1 local install helper with SHA-256 verification
-build-all.ps1            builds all three projects
+build-all.ps1            builds all four projects
 ```
 
 Compiled output (`bin\`, `obj\`, `dist\`) and runtime logs are ignored by git and are not committed.
@@ -92,6 +103,11 @@ Compiled output (`bin\`, `obj\`, `dist\`) and runtime logs are ignored by git an
   means the game build is not the one the guard was verified against; nothing was patched.
 - **WarSailsCrashFix does nothing** — check that Harmony and NavalDLC are enabled and that
   `WarSailsCrashFix` is enabled after Harmony.
+- **SmithingEssentialsAllItems does nothing** — read
+  `Modules\SmithingEssentialsAllItems\bin\Win64_Shipping_Client\SmithingEssentialsAllItems.log`.
+  It must contain `patched SmithingEssentials.Bowyer.IsEligible`. If it says
+  `SmithingEssentials.Bowyer was not found`, enable `SmithingEssentials` before this module. A working
+  catalogue build also logs `catalogue after patch: ...` and one `allow ...` line per newly added item.
 
 ## Notes
 
