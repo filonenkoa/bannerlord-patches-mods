@@ -37,11 +37,13 @@ namespace NativeBattleGuardHarness
             {
                 Console.WriteLine("siteA bytes: " + Bytes(At(module, 0x5DCB59), 11));
                 Console.WriteLine("siteB bytes: " + Bytes(At(module, 0x675AD5), 7));
+                Console.WriteLine("siteC bytes: " + Bytes(At(module, 0x651E47), 7));
             }
 
             NativeBattleGuard.NativePatcher.Uninstall();
             Console.WriteLine("After uninstall siteA: " + Bytes(At(module, 0x5DCB59), 11));
             Console.WriteLine("After uninstall siteB: " + Bytes(At(module, 0x675AD5), 7));
+            Console.WriteLine("After uninstall siteC: " + Bytes(At(module, 0x651E47), 7));
 
             FreeLibrary(module);
 

@@ -10,8 +10,8 @@ namespace NativeBattleGuard
     /// <summary>
     /// Native Battle Guard for Bannerlord v1.5.7.
     ///
-    /// Two native battle-effect paths read the mission's main-agent pointer without checking it for
-    /// null. The managed Mission.OnAgentRemoved() sets MainAgent to null when the player agent is
+    /// Three native battle-effect paths read the mission's main-agent pointer without checking it
+    /// for null. The managed Mission.OnAgentRemoved() sets MainAgent to null when the player agent is
     /// removed (knocked out / killed) and the battle keeps running, so the next shield-break or
     /// agent-effect tick dereferences null and the process dies with 0xC0000005 inside
     /// TaleWorlds.Native.dll.
@@ -25,10 +25,15 @@ namespace NativeBattleGuard
     ///        675AE3: mov rcx,[rax+0xEF0]      ; main agent, may be null
     ///        675AF1: mov rax,[rcx+0xF8]        ; crash: read from 0xF8
     ///        the same block checks that pointer elsewhere but not in this branch.
+    ///   3) TaleWorlds.Native.dll+0x651E55  (sub_00651B40, agent effect block)
+    ///        651E47: mov rax,[r15+0xAD8]      ; r15 = agent slot, rax = its mission
+    ///        651E4E: mov rcx,[rax+0xEF0]      ; main agent, may be null
+    ///        651E55: mov rax,[rcx+0xF8]        ; crash: read from 0xF8
+    ///        the function already has an effect-skip branch at 0x651E41 -> 0x65244D.
     ///
-    /// The guard does not change game logic. It makes both blocks skip themselves when the pointer
-    /// is null, and it verifies the exact original instruction bytes before touching anything, so it
-    /// refuses to run on a different game build instead of corrupting unknown code.
+    /// The guard does not change game logic. It makes all three blocks skip themselves when the
+    /// pointer is null, and it verifies the exact original instruction bytes before touching
+    /// anything, so it refuses to run on a different game build instead of corrupting unknown code.
     /// </summary>
     public class SubModule : MBSubModuleBase
     {
@@ -87,7 +92,7 @@ namespace NativeBattleGuard
                 if (NativePatcher.IsInstalled)
                 {
                     InformationManager.DisplayMessage(new InformationMessage(
-                        "[Native Guard] Active. The two null main-agent crash sites are guarded.",
+                        "[Native Guard] Active. The three null main-agent crash sites are guarded.",
                         Colors.Cyan));
                 }
                 else
@@ -186,7 +191,7 @@ namespace NativeBattleGuard
     }
 
     /// <summary>
-    /// Writes two small code caves and redirects the two faulting native blocks into them.
+    /// Writes three small code caves and redirects the three faulting native blocks into them.
     /// Every cave reproduces exactly the instructions it replaced; the only added behavior is a
     /// null test that skips the block's own work.
     /// </summary>
@@ -197,9 +202,12 @@ namespace NativeBattleGuard
         // RVA of the patched block starts in the installed v1.5.7 TaleWorlds.Native.dll.
         private const int SiteARva = 0x5DCB59;      // length 11: mov rax,[rax+0xEF0]; movsxd rax,[rax+0x34]
         private const int SiteBRva = 0x675AD5;      // length 7:  mov rax,[r15+0xAD8]
+        private const int SiteCRva = 0x651E47;      // length 7:  mov rax,[r15+0xAD8]
         private const int SiteAResumeRva = 0x5DCB64;
         private const int SiteBResumeRva = 0x675AF1;
+        private const int SiteCResumeRva = 0x651E5C;
         private const int SiteBSkipRva = 0x675D35;
+        private const int SiteCSkipRva = 0x65244D;
 
         private const uint MEM_COMMIT = 0x1000;
         private const uint MEM_RESERVE = 0x2000;
@@ -208,6 +216,7 @@ namespace NativeBattleGuard
 
         private static readonly byte[] SiteAOriginal = Hex("48 8B 80 F0 0E 00 00 48 63 40 34");
         private static readonly byte[] SiteBOriginal = Hex("49 8B 87 D8 0A 00 00");
+        private static readonly byte[] SiteCOriginal = Hex("49 8B 87 D8 0A 00 00");
 
         private static readonly object Sync = new object();
 
@@ -215,6 +224,7 @@ namespace NativeBattleGuard
         private static IntPtr _cave;
         private static bool _siteAApplied;
         private static bool _siteBApplied;
+        private static bool _siteCApplied;
 
         internal static bool IsInstalled
         {
@@ -222,7 +232,7 @@ namespace NativeBattleGuard
             {
                 lock (Sync)
                 {
-                    return _siteAApplied && _siteBApplied;
+                    return _siteAApplied && _siteBApplied && _siteCApplied;
                 }
             }
         }
@@ -254,6 +264,12 @@ namespace NativeBattleGuard
                         return false;
                     }
 
+                    if (!BytesMatch(Add(_nativeBase, SiteCRva), SiteCOriginal))
+                    {
+                        detail = "site C byte signature does not match this TaleWorlds.Native.dll build; nothing was changed.";
+                        return false;
+                    }
+
                     _cave = AllocateNear(_nativeBase, 0x1000);
                     if (_cave == IntPtr.Zero)
                     {
@@ -263,16 +279,20 @@ namespace NativeBattleGuard
 
                     IntPtr caveA = _cave;
                     IntPtr caveB = Add(_cave, 0x200);
+                    IntPtr caveC = Add(_cave, 0x400);
 
                     byte[] caveABytes = BuildCaveA(caveA, _nativeBase);
                     byte[] caveBBytes = BuildCaveB(caveB, _nativeBase);
+                    byte[] caveCBytes = BuildCaveC(caveC, _nativeBase);
 
                     Marshal.Copy(caveABytes, 0, caveA, caveABytes.Length);
                     Marshal.Copy(caveBBytes, 0, caveB, caveBBytes.Length);
+                    Marshal.Copy(caveCBytes, 0, caveC, caveCBytes.Length);
                     FlushInstructionCache(GetCurrentProcess(), _cave, (UIntPtr)0x1000);
 
                     byte[] patchA = BuildJumpPatch(Add(_nativeBase, SiteARva), caveA, SiteAOriginal.Length);
                     byte[] patchB = BuildJumpPatch(Add(_nativeBase, SiteBRva), caveB, SiteBOriginal.Length);
+                    byte[] patchC = BuildJumpPatch(Add(_nativeBase, SiteCRva), caveC, SiteCOriginal.Length);
 
                     if (!WriteBytes(Add(_nativeBase, SiteARva), patchA))
                     {
@@ -295,9 +315,24 @@ namespace NativeBattleGuard
 
                     _siteBApplied = true;
 
+                    if (!WriteBytes(Add(_nativeBase, SiteCRva), patchC))
+                    {
+                        // Roll back sites A and B so the process never runs half-guarded.
+                        WriteBytes(Add(_nativeBase, SiteBRva), SiteBOriginal);
+                        WriteBytes(Add(_nativeBase, SiteARva), SiteAOriginal);
+                        _siteBApplied = false;
+                        _siteAApplied = false;
+                        detail = "could not write site C patch.";
+                        FreeCave();
+                        return false;
+                    }
+
+                    _siteCApplied = true;
+
                     detail = string.Format(
-                        "TaleWorlds.Native.dll base 0x{0:X}; caves at 0x{1:X}/0x{2:X}; site A @+0x{3:X} and site B @+0x{4:X} guarded.",
-                        _nativeBase.ToInt64(), caveA.ToInt64(), caveB.ToInt64(), SiteARva, SiteBRva);
+                        "TaleWorlds.Native.dll base 0x{0:X}; caves at 0x{1:X}/0x{2:X}/0x{3:X}; sites A @+0x{4:X}, B @+0x{5:X} and C @+0x{6:X} guarded.",
+                        _nativeBase.ToInt64(), caveA.ToInt64(), caveB.ToInt64(), caveC.ToInt64(),
+                        SiteARva, SiteBRva, SiteCRva);
 
                     return true;
                 }
@@ -316,6 +351,12 @@ namespace NativeBattleGuard
                 if (_nativeBase == IntPtr.Zero)
                 {
                     return;
+                }
+
+                if (_siteCApplied)
+                {
+                    WriteBytes(Add(_nativeBase, SiteCRva), SiteCOriginal);
+                    _siteCApplied = false;
                 }
 
                 if (_siteBApplied)
@@ -402,6 +443,37 @@ namespace NativeBattleGuard
 
             PutRel32Jump(code, 38, Add(cave, 38), Add(nativeBase, SiteBResumeRva));
             PutRel32Jump(code, 43, Add(cave, 43), Add(nativeBase, SiteBSkipRva));
+
+            return code;
+        }
+
+        /// <summary>
+        /// Cave C reproduces the prologue of the guarded block:
+        ///   mov rax,[r15+0xAD8]      ; agent slot -> mission
+        ///   mov rcx,[rax+0xEF0]      ; mission -> main agent
+        ///   mov rax,[rcx+0xF8]       ; main agent -> formation
+        /// and resumes at 0x651E5C. If the mission or the main-agent pointer is null it jumps to
+        /// 0x65244D, the block's own effect-skip target already used by the branch at 0x651E41.
+        /// That path leaves the registers the same way the game's own skip does, because the
+        /// skipped block does not modify any register used after the merge point.
+        /// </summary>
+        private static byte[] BuildCaveC(IntPtr cave, IntPtr nativeBase)
+        {
+            byte[] code = new byte[41];
+
+            // 0..30: mov rax,[r15+AD8]; test rax,rax; jz skip; mov rcx,[rax+EF0]; test rcx,rcx;
+            //        jz skip; mov rax,[rcx+F8]
+            Array.Copy(Hex(
+                "49 8B 87 D8 0A 00 00 " +
+                "48 85 C0 " +
+                "74 18 " +
+                "48 8B 88 F0 0E 00 00 " +
+                "48 85 C9 " +
+                "74 0C " +
+                "48 8B 81 F8 00 00 00"), 0, code, 0, 31);
+
+            PutRel32Jump(code, 31, Add(cave, 31), Add(nativeBase, SiteCResumeRva));
+            PutRel32Jump(code, 36, Add(cave, 36), Add(nativeBase, SiteCSkipRva));
 
             return code;
         }

@@ -4,11 +4,11 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>NativeBattleGuard</AssemblyName>
     <RootNamespace>NativeBattleGuard</RootNamespace>
-    <Version>1.0.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.1.0.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
     <Product>Native Battle Guard</Product>
-    <Description>Guards two native TaleWorlds.Native.dll battle-effect paths that dereference a null main-agent pointer after the player agent is removed, which caused 0xC0000005 crashes in Bannerlord 1.5.7.</Description>
+    <Description>Guards three native TaleWorlds.Native.dll battle-effect paths that dereference a null main-agent pointer after the player agent is removed, which caused 0xC0000005 crashes in Bannerlord 1.5.7.</Description>
     <Company>NativeBattleGuard</Company>
     <Copyright>Free to use and share.</Copyright>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>

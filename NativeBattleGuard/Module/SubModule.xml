@@ -2,7 +2,7 @@
 <Module>
   <Name value="Native Battle Guard (Main Agent Crash Fix)" />
   <Id value="NativeBattleGuard" />
-  <Version value="v1.0.0" />
+  <Version value="v1.1.0" />
   <RequiredBaseVersion value="v1.5.7" />
   <DefaultModule value="false" />
   <ModuleCategory value="Singleplayer" />

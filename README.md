@@ -11,7 +11,7 @@ All projects are singleplayer-only. You can install any subset, but
 |---|---|---|---|
 | [`CompanionRespec157`](CompanionRespec157) | Managed mod, no Harmony | Bannerlord 1.5.7 | Respec perks / attributes / focus for the main hero and companions; skill hotkeys; `Ctrl+Numpad*` sets enemy health to 1. |
 | [`WarSailsCrashFix`](WarSailsCrashFix) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony`, War Sails / NavalDLC | Prevents the naval quest from destroying an already destroyed party at the end of the set-piece battle. |
-| [`NativeBattleGuard`](NativeBattleGuard) | Native code guard, no Harmony | Bannerlord 1.5.7 | Guards two `TaleWorlds.Native.dll` battle-effect paths that dereference a null main-agent pointer after the player agent leaves the battle. |
+| [`NativeBattleGuard`](NativeBattleGuard) | Native code guard, no Harmony | Bannerlord 1.5.7 | Guards three `TaleWorlds.Native.dll` battle-effect paths that dereference a null main-agent pointer after the player agent leaves the battle. |
 | [`SmithingEssentialsAllItems`](SmithingEssentialsAllItems) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony`, `SmithingEssentials` v3.4.0 | Removes Smithing Essentials' 100-damage and `blunt` filters so ordinary bows, crossbows, arrows and bolts from every mod (including RBM quivers/arrows) appear in the smelter and research/crafting catalogue. |
 
 Each module has its own README with hotkeys, exact install steps, limitations and build instructions.

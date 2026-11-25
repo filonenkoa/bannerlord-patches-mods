@@ -1,6 +1,6 @@
 # Native Battle Guard (Main Agent Crash Fix) — Bannerlord 1.5.7
 
-An independent module that guards two native battle-effect paths which caused `0xC0000005` crashes in
+An independent module that guards three native battle-effect paths which caused `0xC0000005` crashes in
 Bannerlord 1.5.7 after the player agent left the battle while the fight continued.
 
 - Works only with Bannerlord **1.5.7** (bound to the exact `TaleWorlds.Native.dll` build).
@@ -20,21 +20,32 @@ if (MainAgent == affectedAgent)
 }
 ```
 
-The battle continues, but `Mission.MainAgent` is now `null`. Two native battle-effect paths read that
+The battle continues, but `Mission.MainAgent` is now `null`. Three native battle-effect paths read that
 pointer without a null check and dereference it:
 
 | Crash | Fault address | Instruction | Read from |
 |---|---|---|---|
 | 11:03 (dump 29520) | `TaleWorlds.Native.dll+0x5DCB60` | `movsxd rax,[rax+0x34]` | `0x34` |
 | 10:37 (dump 10752) | `TaleWorlds.Native.dll+0x675AF1` | `mov rax,[rcx+0xF8]` | `0xF8` |
+| 21:55 (dump 34780) | `TaleWorlds.Native.dll+0x651E55` | `mov rax,[rcx+0xF8]` | `0xF8` |
 
-Both dumps have the null pointer in `[[Mission+0xAD8]+0xEF0]`, the native main-agent slot.
+The 21:55 dump (process `Bannerlord.BLSE.Standalone.exe`, pid 34780, native base `0x7FFB217F0000`, faulting thread stack 0x49F2FFC1D8) is the third
+instance of the same failure: `sub_00651B40` sets `r15 = [[rdi+0x10] + 0x2D50 + index*0xC60]`, the per-agent slot for the agent that
+triggered it. Its block reads `[r15+0xAD8]` (→ `Mission`), then `[Mission+0xEF0]` (→ the main-agent pointer, which is `null` in the dump),
+then `[mainAgent+0xF8]` — i.e. the same pattern as the 10:37 crash. The faulting thread's stack contains the caller frame's return
+address at `0x5BAEAC` (`sub_005BAD80`), and `sub_00651B40` calls `FUN_1805f62e0` immediately before the block, the same caller family
+that passes agent index -1 for the main agent in the 11:03 crash.
+
+All three dumps have the null pointer in `[[Mission+0xAD8]+0xEF0]`, the native main-agent slot.
 
 - The first fault is in `FUN_1805dc8b0`, the shield-break effect (the function contains the strings
   `metal` and `psys_game_shield_break`). It is reached from `FUN_1805f62e0` with agent index `-1`, and
   the negative index is what selects the main-agent slot.
 - The second fault is in `FUN_180675340`, in an agent-effect block that checks the same pointer in
   neighbouring branches but not in this one.
+- The third fault is in `sub_00651B40`, a per-agent effect block reached from `sub_005BAD80` at
+  `0x5BAEA7` and `0x5BAF74`. The same instruction pattern — `[r15+0xAD8]` → `[rax+0xEF0]` → `[rcx+0xF8]` —
+  crashes the same way, and the block has no null check either.
 
 The game log of the 11:03 crash shows the mission had started at 11:00:53 and no mission-end line
 followed; the crash is mid-battle, not during teardown.
@@ -46,8 +57,8 @@ At `OnSubModuleLoad()` it:
 1. Finds the loaded `TaleWorlds.Native.dll` and verifies the exact original instruction bytes at both
    sites. If they do not match, it changes **nothing** and writes the reason to
    `Modules/NativeBattleGuard/NativeBattleGuard.log`.
-2. Allocates one executable page near the native image and copies two small code caves into it.
-3. Redirects the two blocks into the caves with 32-bit relative jumps; the removed instructions are
+2. Allocates one executable page near the native image and copies three small code caves into it.
+3. Redirects the three blocks into the caves with 32-bit relative jumps; the removed instructions are
    moved into the cave byte-for-byte.
 
 Inside the caves the only added logic is a null test:
@@ -56,6 +67,9 @@ Inside the caves the only added logic is a null test:
   (the function's own "unknown agent" fallback) instead of reading address `0x34`.
 - **Site B (0x675AD5)** — if the main-agent pointer is null, the block jumps to its own existing skip
   target `0x675D35` instead of reading address `0xF8`.
+- **Site C (0x651E47)** — if the agent's mission or `Mission.MainAgent` is null, the block jumps to the
+  block's own effect-skip target `0x65244D`, the same target the function's own skip branch at `0x651E41`
+  uses. The block writes nothing after the merge point, so nothing is lost by skipping it.
 
 For a non-null pointer the original instruction sequence runs unchanged, so a normal battle with a
 valid main agent is unaffected.
@@ -85,7 +99,7 @@ caused by a player knockout/death, rather than leaving it to guesswork.
 ### Vortex
 
 1. In Vortex, open **Mods** and choose **Install from file**.
-2. Select `Native Battle Guard-1.0.0.zip`.
+2. Select `Native Battle Guard-1.1.0.zip`.
 3. Enable the mod and deploy.
 
 ### Manual
@@ -101,7 +115,7 @@ not verify or patch the code, the message is red and the reason is in the log fi
 `Modules\NativeBattleGuard\NativeBattleGuard.log` should contain a line like:
 
 ```
-[2026-11-25 10:00:00] INSTALL OK: TaleWorlds.Native.dll base 0x7FFA0FE70000; caves at 0x...; site A @+0x5DCB59 and site B @+0x675AD5 guarded.
+[2026-11-25 10:00:00] INSTALL OK: TaleWorlds.Native.dll base 0x7FFA0FE70000; caves at 0x...; sites A @+0x5DCB59, B @+0x675AD5 and C @+0x651E47 guarded.
 ```
 
 If the game build does not match the verified bytes, the log says:
@@ -120,7 +134,7 @@ INSTALL FAILED: site A byte signature does not match this TaleWorlds.Native.dll 
 - **Antivirus warning** — the module writes executable code into memory at runtime and temporarily
   changes page protection. This is expected for a native code guard and can look suspicious to
   heuristic scanners.
-- **A different crash still occurs** — this guard covers the two sites above only. It is not a general
+- **A different crash still occurs** — this guard covers the three sites above only. It is not a general
   crash suppressor; a crash in another module needs its own analysis.
 
 ## Uninstall / disable
@@ -140,7 +154,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\NativeBattleGuard\build.ps
   -BannerlordDir 'G:\Games\Mount & Blade II Bannerlord'
 ```
 
-Output: `dist\Modules\NativeBattleGuard` and `dist\Native Battle Guard-1.0.0.zip`.
+Output: `dist\Modules\NativeBattleGuard` and `dist\Native Battle Guard-1.1.0.zip`.
 
 ### Patcher test harness
 
@@ -157,19 +171,24 @@ dotnet build .\NativeBattleGuard\test\Harness.csproj -c Release `
 Expected output includes:
 
 ```
-Install: True | ... site A @+0x5DCB59 and site B @+0x675AD5 guarded.
+Install: True | ... sites A @+0x5DCB59, B @+0x675AD5 and C @+0x651E47 guarded.
 siteA bytes: E9 ... 90 90 90 90 90 90
 siteB bytes: E9 ... 90 90
+siteC bytes: E9 ... 90 90
 After uninstall siteA: 48 8B 80 F0 0E 00 00 48 63 40 34
 After uninstall siteB: 49 8B 87 D8 0A 00 00
+After uninstall siteC: 49 8B 87 D8 0A 00 00
 ```
 
 ## Known scope
 
-- This fixes the two proven native null-main-agent reads. It does not fix unrelated crashes and does
+- This fixes the three proven native null-main-agent reads. It does not fix unrelated crashes and does
   not make the player un-knockable.
-- A third crash observed at 09:01 was in `ucrtbase.dll` (`wcstombs`, read from `0x4`). It has a
-  different fault signature and is **not** covered by these two guards.
+- The 21:55 dump does not have a watcher line for the removal, so the null at site C may have another
+  origin (e.g. an unrelated path that clears the slot). The guard still handles that case — it only skips
+  a visual/effect block when the pointer is null, which is exactly what the crash would do.
+- A crash observed at 09:01 was in `ucrtbase.dll` (`wcstombs`, read from `0x4`). It has a
+  different fault signature and is **not** covered by these three guards.
 - The guard deliberately refuses to patch anything it does not recognise. A future game patch that
   changes those bytes will disable the guard until it is updated, which is safer than writing into
   unknown code.
@@ -177,3 +196,6 @@ After uninstall siteB: 49 8B 87 D8 0A 00 00
 ## Version
 
 **1.0.0** — first release: two native null-main-agent guards plus the main-agent removal diagnostic.
+
+**1.1.0** — adds the third null-main-agent guard (site C, `TaleWorlds.Native.dll+0x651E47`) reproducing the
+  same block pattern as site B, plus the 21:55 dump evidence and the effect-skip-target analysis.
