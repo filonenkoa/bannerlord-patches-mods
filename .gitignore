@@ -1,0 +1,16 @@
+# Build output
+bin/
+obj/
+dist/
+
+# Local logs and installer artefacts
+*.log
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+
+# OS noise
+Thumbs.db
+desktop.ini
