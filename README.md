@@ -1,26 +1,43 @@
 # Bannerlord Patches & Mods
 
-Patches and small mods for **Mount & Blade II: Bannerlord 1.5.7**.
+Patches and small, independent mods for **Mount & Blade II: Bannerlord 1.5.7**.
 
-| Project | Kind | Purpose |
-|---|---|---|
-| [`CompanionRespec157`](CompanionRespec157) | Managed mod | Respec perks / attributes / focus for the main hero and companions, skill hotkeys, and a `Ctrl+Numpad*` battle helper. |
-| [`WarSailsCrashFix`](WarSailsCrashFix) | Managed Harmony patch | Stops the War Sails (NavalDLC) quest from destroying an already destroyed party at the end of the naval set-piece battle. |
-| [`NativeBattleGuard`](NativeBattleGuard) | Native code guard | Guards two `TaleWorlds.Native.dll` battle-effect paths that dereference a null main-agent pointer after the player agent leaves the battle. |
+All projects are singleplayer-only. You can install any subset; none of them requires the others.
 
-All modules are independent and can be enabled separately in the launcher.
+## Modules
 
-## Requirements
+| Module | Type | Requires | What it does |
+|---|---|---|---|
+| [`CompanionRespec157`](CompanionRespec157) | Managed mod, no Harmony | Bannerlord 1.5.7 | Respec perks / attributes / focus for the main hero and companions; skill hotkeys; `Ctrl+Numpad*` sets enemy health to 1. |
+| [`WarSailsCrashFix`](WarSailsCrashFix) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony`, War Sails / NavalDLC | Prevents the naval quest from destroying an already destroyed party at the end of the set-piece battle. |
+| [`NativeBattleGuard`](NativeBattleGuard) | Native code guard, no Harmony | Bannerlord 1.5.7 | Guards two `TaleWorlds.Native.dll` battle-effect paths that dereference a null main-agent pointer after the player agent leaves the battle. |
 
-- Mount & Blade II Bannerlord **v1.5.7** (all projects are bound to this version).
-- `CompanionRespec157`: no extra dependencies.
-- `WarSailsCrashFix`: **Harmony** (`Bannerlord.Harmony`) must be installed and enabled.
-- `NativeBattleGuard`: no extra dependencies; it verifies the exact native build before patching and refuses to touch unknown code.
-- War Sails / NavalDLC is optional; `CompanionRespec157` and `NativeBattleGuard` also work without it.
+Each module has its own README with hotkeys, exact install steps, limitations and build instructions.
+
+## Quick install
+
+1. Build the module(s) you need (see below), or use a pre-built zip.
+2. Copy `dist\Modules\<ModuleId>` into `<game>\Modules\`, **or** install the zip with Vortex
+   ("Install from file").
+3. Enable the module in the launcher mod order and deploy.
+
+For `WarSailsCrashFix`, `Bannerlord.Harmony` must also be installed and enabled. Enable it **before**
+`WarSailsCrashFix` in the mod order.
+
+## Compatibility
+
+- Target game version: **1.5.7** only. These projects are built against the 1.5.7 assemblies and
+  `NativeBattleGuard` is bound to the exact 1.5.7 `TaleWorlds.Native.dll` build; other game versions
+  are not supported.
+- **War Sails / NavalDLC** is optional. `CompanionRespec157` and `NativeBattleGuard` do not require it;
+  `WarSailsCrashFix` only matters when the DLC is installed.
+- Singleplayer only. Do not enable these in multiplayer.
 
 ## Build
 
-Each project has its own `build.ps1`. The default game directory is
+Requirements: Windows x64, .NET SDK 8+, Bannerlord 1.5.7 installed.
+
+Each project has its own `build.ps1`. The game path defaults to
 `G:\Games\Mount & Blade II Bannerlord`; override it with `-BannerlordDir`.
 
 ```powershell
@@ -29,18 +46,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\CompanionRespec157\build.p
 powershell -NoProfile -ExecutionPolicy Bypass -File .\WarSailsCrashFix\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\NativeBattleGuard\build.ps1
 
-# or all three
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1
+# or all three, with a custom game path
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 `
+  -BannerlordDir 'D:\SteamLibrary\steamapps\common\Mount & Blade II Bannerlord'
 ```
 
-Each build produces `dist\Modules\<ModuleId>` plus a Vortex-ready zip in `dist\`.
+Every build produces:
 
-## Install
+- `dist\Modules\<ModuleId>` — a ready-to-copy module folder
+- `dist\<Mod name>-<version>.zip` — a Vortex-ready archive
+- the DLL SHA-256 in the build output
 
-Copy `dist\Modules\<ModuleId>` into `<game>\Modules\`, or install the zip with Vortex
-("Install from file"). Enable the module in the launcher mod order.
+## Install a built module with hash verification
 
-`tools\install-module.ps1` can copy a built module and verify the installed DLL hash:
+`tools\install-module.ps1` waits for the game to release the DLL, copies the module and verifies that
+the installed DLL hash matches the built one:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\install-module.ps1 `
@@ -48,10 +68,35 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\install-module.ps1 `
   -Dst 'G:\Games\Mount & Blade II Bannerlord\Modules\CompanionRespec157'
 ```
 
+## Repository layout
+
+```
+CompanionRespec157\      managed mod (source, Module\SubModule.xml, build.ps1)
+WarSailsCrashFix\        Harmony crash fix for the NavalDLC quest
+NativeBattleGuard\       native code guard (+ test\ harness for the patcher)
+tools\install-module.ps1 local install helper with SHA-256 verification
+build-all.ps1            builds all three projects
+```
+
+Compiled output (`bin\`, `obj\`, `dist\`) and runtime logs are ignored by git and are not committed.
+
+## Troubleshooting
+
+- **CompanionRespec157 hotkeys do nothing** — the character screen must be open and the hero/companion
+  selected. Disable the old `CompanionRespec` module if it is still installed, because both mods react
+  to the same keys.
+- **`Ctrl+Numpad*` does nothing** — the binding is the numpad multiply key; keyboards without a
+  numeric keypad cannot send it by default.
+- **NativeBattleGuard does not activate** — read
+  `Modules\NativeBattleGuard\NativeBattleGuard.log`. `INSTALL FAILED` with a byte-signature mismatch
+  means the game build is not the one the guard was verified against; nothing was patched.
+- **WarSailsCrashFix does nothing** — check that Harmony and NavalDLC are enabled and that
+  `WarSailsCrashFix` is enabled after Harmony.
+
 ## Notes
 
-- `NativeBattleGuard` edits native code in memory at runtime. It verifies the original instruction
-  bytes first; on a different game build it logs `INSTALL FAILED` and changes nothing. Some antivirus
-  products may flag runtime code patching as a false positive.
+- `NativeBattleGuard` edits native code in memory at runtime. It verifies the original instruction bytes
+  first; on a different game build it logs `INSTALL FAILED` and changes nothing. Some antivirus products
+  may flag runtime code patching as a false positive.
 - Crash analysis and decompiled game sources are intentionally **not** committed here.
 - All projects are licensed under the MIT license in [`LICENSE`](LICENSE).
