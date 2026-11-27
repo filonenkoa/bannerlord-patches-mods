@@ -2,7 +2,7 @@
 <Module>
   <Name value="Character Renamer (v1.5.7 Compatible)" />
   <Id value="CharacterRenamer157" />
-  <Version value="v1.0.0" />
+  <Version value="v1.1.0" />
   <RequiredBaseVersion value="v1.5.7" />
   <DefaultModule value="false" />
   <ModuleCategory value="Singleplayer" />

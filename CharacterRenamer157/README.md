@@ -1,40 +1,65 @@
 # Character Renamer (v1.5.7 Compatible)
 
-Adds a working **Change Name** button for every clan member in the Clan Management screen
-(the "Character [C]" screen) — including far-away family members and companions.
+Adds a clickable **Rename** button to the **Character Developer screen** (the "Character [C]" menu).
+Clicking it opens the exact same vanilla "Change Name" text inquiry the clan screen uses, so the
+new name is validated and applied by the game's own code.
 
 ## What is wrong with vanilla
 
-The vanilla Clan Management screen shows a **Change Name** button on the detail panel for the
-selected member (`ClanLordItemVM`). The button is visible and enabled only when
-`IsFamilyMember` is true. Vanilla computes that flag as:
+The Character Developer screen (the one reached with the `Character [C]` hotkey) has no rename
+affordance at all. The only vanilla rename flow lives on the Clan Management screen
+(`ClanLordItemVM`), where the **Change Name** button only looks like it works:
 
-```csharp
-IsFamilyMember = Hero.MainHero.Clan.AliveLords.Contains(_hero);
-```
+- it is visible and enabled only when `IsFamilyMember` is true, which vanilla computes as
+  `Hero.MainHero.Clan.AliveLords.Contains(_hero)` - i.e. **"is a clan lord"**;
+- so far-away family members and ordinary companions, both listed on the screen, silently get no
+  working rename control.
 
-So it means **"is a clan lord"**, and the button silently disappears for every ordinary
-family member and companion — even though `Family` and `Companions` lists hold everyone,
-and a rename is perfectly valid for any of them. The rename itself reuses the same vanilla
-flow as the clan lords:
+And the clan screen is the wrong place anyway - the task is to rename from the Character Developer
+screen, which is where the player inspects every hero.
 
-```
-ExecuteRename() -> text inquiry dialog -> OnNamingHeroOver() -> _hero.SetName()
-```
+## What this patch does (v1.1.0)
 
-## What this patch does
+The module patches `GauntletLayer.OnActivate` / `OnDeactivate` / `OnResourceRefreshEnd` and, when
+the layer's movie is `CharacterDeveloper`, injects a runtime-created **Rename** button into the
+screen's title bar (right next to the existing Next-Character button).
 
-A `Harmony` postfix on the `ClanLordItemVM` constructor forces `IsFamilyMember = true` for
-every member. That is the only consumer of the flag — it only feeds the Change Name
-button's enabled/visible state. The vanilla rename flow is untouched.
+Clicking the button:
+
+1. Resolves the live screen (`ScreenManager.TopScreen as GauntletCharacterDeveloperScreen`) and
+   reads the selected hero from its private `_dataSource` (via reflection) - the same technique
+   the companion respec mod uses.
+2. Opens `InformationManager.ShowTextInquiry` with `TextInquiryData` (the exact same title,
+   buttons and `CampaignUIHelper.IsStringApplicableForHeroName` validation the vanilla flow uses).
+   The current name is passed as the default input text, so the player edits instead of retypes.
+3. On **Done**, re-resolves the screen and confirms the selected hero is still the one being
+   renamed, then mirrors `ClanLordItemVM.OnNamingHeroOver`:
+   - builds `str_generic_character_name` / `str_generic_character_firstname` TextObjects with
+     `CHARACTER_NAME` / `CHARACTER_FIRSTNAME` / `CHARACTER_GENDER`;
+   - calls `Hero.SetName(fullName, firstName)`;
+   - if the hero leads the leader party of an army, calls `Army.UpdateName()`.
+4. Refreshes the screen: `dataSource.RefreshValues()`, sets `CurrentCharacterNameText` explicitly
+   (the title-bar text widget reads it and vanilla only sets it when the selection changes), and
+   invokes the private `RefreshCharacterSelector()` by reflection so the selector list shows the
+   new name immediately.
+
+Everything is defensive: if the generated widget layout changes (e.g. a game update restructures
+the title panel), the button is simply not added and the log records why. The screen itself is
+never modified or broken.
 
 ## Notes
 
-- This does **not** bypass the vanilla rename dialog: the name is still validated and
-  applied through the game's own code.
-- The button works for the currently selected member (anywhere in the Family or
-  Companions list). A far-away family member can be renamed exactly like a close one.
-- Renaming the main hero also works (same as vanilla).
+- This does **not** bypass the vanilla validation: an invalid name is rejected by the game's own
+  text-conditions widget, exactly as in the vanilla flow.
+- Renaming works for **every** character shown on the Character Developer screen: the main hero,
+  all alive clan members and all player companions (not disabled, not children).
+- The injected button is removed when the screen is deactivated or the resources are refreshed,
+  and re-injected on activate/refresh.
+- A rename where the selected character has no hero (should not happen) or where the inquiry is
+  already active is refused silently.
+- v1.0.0 used a different, Wrong-screen approach (forcing `IsFamilyMember = true` on the clan
+  screen) and was superseded by this version.
+- The log lives next to the DLL as `CharacterRenamer157.log`.
 
 ## Build / install
 
@@ -47,20 +72,31 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ..\tools\install-module.ps1 
 
 ## Verification
 
-1. Start the game and open the Clan Management screen (Character hotkey).
-2. Select any clan member who is **not** the clan lord or companion of the main hero — e.g. a
-   far-away family member.
-3. The **Change Name** button is visible and enabled. Click it, enter the new name
-   (e.g. `Captain Archers 1`), confirm **Done**.
-4. The member's name is updated everywhere (including the Family list), and the
-   `CharacterRenamer157.log` shows the patch was applied.
+1. Start the game and open the Character Developer screen (`Character [C]`).
+2. The **Rename** button should appear in the title bar, right of the Next-Character button.
+3. Select any character (main hero, clan member or companion) and click **Rename**.
+4. Type a valid name (3-50 chars, letters/digits/whitespace/punctuation) and confirm **Done**.
+5. The title-bar name, selector list, main info block and (if the hero leads an army) the army
+   overlay should all update. The selection should stay on the same character.
+6. Close the screen and reopen it: the button reappears (and is only injected once per activation).
+7. Check `Modules\CharacterRenamer157\CharacterRenamer157.log` for the `injected Rename button`
+   line - and no unexpected errors.
 
 ## Troubleshooting
 
-- **Button still hidden** — check `Modules\CharacterRenamer157\CharacterRenamer157.log` for the
-  patch line. If it says the constructor was not found, the game build changed and this
-  module must be retargeted to a new version.
+- **Button missing** - check `CharacterRenamer157.log`. Possible reasons: the game updated and the
+  `CharacterDeveloper` movie/layout changed (log records the exact field name it looked for), or
+  the layer has no movie by that name. The log never throws - it only says why the button was not
+  added.
+- **Button visible but clicking does nothing** - check the log for the click line; if the
+  screen/data-source resolution failed, the game build changed too much.
+- **Renaming does not update the selector list** - the private `RefreshCharacterSelector()` could
+  not be found by reflection. If the game changed the method name, the button still renames the
+  hero (the data is updated); only the visual refresh is lost. This is fail-safe, not fatal.
 
 ## Changelog
 
-**1.0.0** — initial release.
+**1.1.0** - redesigned: runtime-injected Rename button in the Character Developer title bar
+(the "Character [C]" screen); replaces the v1.0.0 wrong-screen clan-screen patch entirely.
+
+**1.0.0** - initial (wrong-screen) release: Harmony postfix on the `ClanLordItemVM` constructor.
