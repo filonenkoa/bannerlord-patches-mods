@@ -67,6 +67,7 @@ namespace SmithingEssentialsAllItems
             ResetCatalogCache(bowyer);
 
             TryPatchCatalogLog(harmony, bowyer);
+            TryPatchSmeltListDiagnostic(harmony);
         }
 
         private static void ResetCatalogCache(Type bowyer)
@@ -110,6 +111,36 @@ namespace SmithingEssentialsAllItems
             catch (Exception ex)
             {
                 Log.Write("catalogue summary patch failed: " + ex.Message);
+            }
+        }
+
+        private static void TryPatchSmeltListDiagnostic(Harmony harmony)
+        {
+            try
+            {
+                Type smeltingVM = AccessTools.TypeByName("TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting.Smelting.SmeltingVM");
+                if (smeltingVM == null)
+                {
+                    Log.Write("SmeltingVM was not found; the smelt list diagnostic is off.");
+                    return;
+                }
+
+                MethodInfo refreshList = AccessTools.Method(smeltingVM, "RefreshList", (Type[])null, (Type[])null);
+                if (refreshList == null)
+                {
+                    Log.Write("SmeltingVM.RefreshList was not found; the smelt list diagnostic is off.");
+                    return;
+                }
+
+                harmony.Patch(
+                    refreshList,
+                    postfix: new HarmonyMethod(typeof(SmeltListDiagnosticPatch), nameof(SmeltListDiagnosticPatch.SmeltListPostfix)));
+
+                Log.Write("patched SmeltingVM.RefreshList for the smelt list diagnostic.");
+            }
+            catch (Exception ex)
+            {
+                Log.Write("smelt list diagnostic patch failed: " + ex.Message);
             }
         }
 

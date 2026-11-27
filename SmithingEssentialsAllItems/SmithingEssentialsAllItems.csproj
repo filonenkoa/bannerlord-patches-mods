@@ -4,9 +4,9 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>SmithingEssentialsAllItems</AssemblyName>
     <RootNamespace>SmithingEssentialsAllItems</RootNamespace>
-    <Version>1.0.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.1.0.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
     <Product>Smithing Essentials - All Items Patch</Product>
     <Description>Widens Smithing Essentials 3.4.0 eligibility so ordinary bows, crossbows, arrows and bolts from every loaded mod, including RBM ammunition above 100 damage, appear in the Bowyer catalogue and disassembly list.</Description>
     <Company>SmithingEssentialsAllItems</Company>
@@ -33,6 +33,7 @@
     <Compile Include="BowyerEligibilityPatch.cs" />
     <Compile Include="EligibilityRules.cs" />
     <Compile Include="Log.cs" />
+    <Compile Include="SmeltListDiagnosticPatch.cs" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 

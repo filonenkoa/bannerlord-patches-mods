@@ -114,6 +114,8 @@ namespace SmithingEssentialsAllItems.Integration
                 }
             }
 
+            CheckDiagnosticSmoke(patchAssembly);
+
             Console.WriteLine();
             if (_failed == 0)
             {
@@ -123,6 +125,37 @@ namespace SmithingEssentialsAllItems.Integration
 
             Console.WriteLine(_failed + " integration check(s) failed.");
             return 1;
+        }
+
+        private static void CheckDiagnosticSmoke(Assembly patchAssembly)
+        {
+            Console.WriteLine();
+            Console.WriteLine("Diagnostic postfix smoke test (must not throw):");
+            try
+            {
+                Type diagType = patchAssembly.GetType("SmithingEssentialsAllItems.SmeltListDiagnosticPatch", true);
+                MethodInfo postfix = diagType.GetMethod(
+                    "SmeltListPostfix",
+                    BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+
+                if (postfix == null)
+                {
+                    Console.WriteLine("FAIL  SmeltListPostfix not found.");
+                    _failed++;
+                    return;
+                }
+
+                postfix.Invoke(null, new object[] { null });
+                Console.WriteLine("  null instance -> ok (no throw)");
+
+                postfix.Invoke(null, new object[] { new object() });
+                Console.WriteLine("  fake VM instance -> ok (no throw)");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("FAIL  diagnostic postfix threw " + ex.GetType().Name + ": " + ex.Message);
+                _failed++;
+            }
         }
 
         private static List<Case> BuildCases()

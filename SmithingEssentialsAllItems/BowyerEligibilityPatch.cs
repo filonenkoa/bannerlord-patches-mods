@@ -118,7 +118,7 @@ namespace SmithingEssentialsAllItems
             }
         }
 
-        private static bool TryDescribe(ItemObject item, out RangedItemFacts facts)
+        internal static bool TryDescribe(ItemObject item, out RangedItemFacts facts)
         {
             facts = null;
 

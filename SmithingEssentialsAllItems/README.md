@@ -99,6 +99,25 @@ allow blunt_arrows (Arrows, class=Arrow, damage=100, merchandise=True)
 If the log says `SmithingEssentials.Bowyer was not found`, Smithing Essentials is
 not installed or not enabled before this module.
 
+## smelt list diagnostics
+
+Each time the smelt list refreshes, the patch logs one line that names exactly what
+happened to the current tab: how many eligible rows are visible and which
+rows were dropped:
+
+```
+smelt list: tab=Ammo (tab 2) visible=0 hidden=2 [rmb_arrow_x (locked), rmb_bolt_y (locked)]
+```
+
+A non-zero `hidden=` count shows the item ids that Smithing Essentials removed from
+the list. By default Smithing Essentials hides locked rows (`HideLockedFromSmelting`
+in its settings), so hidden rows are normally rows the user locked in the smithy. The
+diagnostic is read-only: it does not change the lock state, the setting, or any
+Smithing Essentials internals. Locked rows stay hidden on purpose; unlock them in the
+smithy (or uncheck `Hide locked items from smelting` in Smithing Essentials settings)
+to see them. The `filtered-by-only-unknown=` suffix appears when rows match the
+`Only unknown crafts` checkbox instead of the lock filter.
+
 ## Build
 
 Requirements: Windows x64, .NET SDK 8+, Bannerlord 1.5.7 installed.
