@@ -78,8 +78,13 @@ only to rank candidates for automatic selection.
 - Drag a highlighted companion onto the badge, or click a highlighted
   companion, to assign them. Clicking the Player field assigns the player.
 - Clicking an assigned badge clears the assignment and enters selection mode.
-- Escape or clicking elsewhere cancels selection mode without changing the
-  assignment.
+  If the player then cancels, the ship keeps an explicit **no-operator** state
+  for this battle: the slot stays empty and the vanilla crew mans the ballista.
+  Selecting a new operator clears that state. The no-operator state is not
+  persisted.
+- Escape or clicking elsewhere cancels selection mode. If the badge was cleared
+  before entering selection mode, the no-operator state remains for this
+  battle; otherwise the existing assignment is unchanged.
 - Captains of other ships are not eligible. The player must return them to the
   pool first. This is the user's chosen rule for the first version.
 - The selected companion is greyed out in the pool with a tooltip such as
@@ -94,20 +99,23 @@ only to rank candidates for automatic selection.
 ### Auto-selection priority
 
 For each ship with a ballista, when the deployment screen opens and again at
-battle start:
+battle start, the resolver runs in three reservation passes:
 
-1. **Manual assignment** made in the current deployment.
-2. **Remembered companion operator** for that ship from the previous battle.
-3. **Best free companion** by `Engineering + Mariner`. Ties break by higher
-   Engineering, then higher Mariner, then name for determinism.
-4. **No assignment** — vanilla `ShipOrder` behaviour.
+1. **Manual assignments** made in the current deployment are reserved first.
+2. **Remembered companion operators** are reserved next, each for its own ship.
+   This pass runs before any best-free selection so a ship without a memory
+   cannot take another ship's remembered companion.
+3. **Best free companions** fill the remaining ships by `Engineering + Mariner`.
+   Ties break by higher Engineering, then higher Mariner, then name for
+   determinism.
+
+A ship with an explicit **no-operator** state is skipped by all three passes and
+falls back to the vanilla crew.
 
 The player is never auto-selected. The player choice is per-battle only;
-companion choices are remembered.
-
-If there are more ballista ships than free companions, the best companions are
-assigned to the ships in formation order and the remaining ships fall back to
-vanilla. The same companion is never assigned to two ships.
+companion choices are remembered. The same companion is never assigned to two
+ships. If there are more ballista ships than free companions, the remaining
+ships fall back to vanilla.
 
 ### Player as operator
 
@@ -117,12 +125,15 @@ vanilla. The same companion is never assigned to two ships.
   AI crew member; the player does not steer while on the ballista.
 - Clearing the Player assignment before battle returns the player to the helm
   and allows a companion or auto-selected operator for the ballista.
-- If the player leaves the ballista or is killed, vanilla behaviour resumes.
+- If the player leaves the ballista or is killed, the flagship stays under AI
+  control for the rest of the battle. The player does not automatically regain
+  the helm; that would require a separate control-handover feature.
 
 ### Persistence
 
 - The campaign behaviour stores one remembered companion per ship, keyed by the
-  ship's stable StringId.
+  ship's persisted `Ship.RandomValue` (a unique random int saved with the ship).
+  The key survives renaming and upgrade changes.
 - The record is updated at the end of a naval battle from the hero who actually
   piloted the ballista, if that hero is a companion. If the pilot was the player
   or a non-hero crew member, the previous record is left unchanged.
@@ -188,6 +199,9 @@ vanilla. The same companion is never assigned to two ships.
   marked as the operator and disabled. At battle start the hero is spawned on
   the ship.
 - The player assignment is stored as a special value.
+- A per-battle `HashSet<int>` of ship `RandomValue`s marked **no operator** is
+  kept by the selection manager. It is never saved and is cleared when the
+  mission ends.
 
 ### Battle-start assignment
 
@@ -215,9 +229,10 @@ vanilla. The same companion is never assigned to two ships.
 
 - `NavalBallistaOperatorCampaignBehavior : CampaignBehaviorBase`, registered via
   `CampaignGameStarter.AddBehavior`.
-- Save data: parallel `MBList<string>` collections of ship StringIds and hero
-  StringIds. Parallel lists are chosen over a dictionary for save-system
-  compatibility.
+- Save data: parallel `MBList<int>` (ship `RandomValue`) and `MBList<string>`
+  (hero StringId) collections. Parallel lists are chosen over a dictionary for
+  save-system compatibility. `Ship.RandomValue` is a `[SaveableProperty]`
+  unique per ship and survives renaming and upgrades.
 - `SyncData` reads and writes both lists.
 - At mission end, the mission behaviour reads the actual ballista pilot for each
   ship. If the pilot is a companion hero, update the record. Player or non-hero
@@ -249,6 +264,8 @@ vanilla. The same companion is never assigned to two ships.
    work; the mod does not crash when a patch fails.
 10. The build produces a module folder and Vortex zip containing the DLL and the
     prefab override, and the installed DLL hash matches the built hash.
+11. Clearing an operator badge and cancelling keeps the slot empty for that
+    battle; the vanilla crew mans the ballista.
 
 ## Risks and open points for the builder
 
@@ -271,6 +288,9 @@ vanilla. The same companion is never assigned to two ships.
   can be adjusted later.
 - **Badge placement:** the top-right corner of the ship thumbnail is a design
   choice. If it covers too much of the ship image, move it to a side tab.
+- **Ship identity collision:** `Ship.RandomValue` is a random int. A collision
+  between two ships is theoretically possible but negligible; if desired, use a
+  composite key with the hull's `OriginShipId`.
 
 ## Out of scope for version 1
 
