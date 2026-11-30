@@ -125,10 +125,12 @@ ships fall back to vanilla.
   AI crew member; the player does not steer while on the ballista.
 - Clearing the Player assignment before battle returns the player to the helm
   and allows a companion or auto-selected operator for the ballista.
-- If the player leaves the ballista while alive, the flagship is handed back to
-  the player: the formation returns to player control, the AI helm pilot is
-  dismissed, and the helm is reserved for the player. The ship waits for the
-  player; once the player takes the helm, they steer it manually.
+- If the player leaves the ballista, the flagship stays under AI control and
+  continues to be steered by the AI.
+- The player can take over at any time by walking to the helm and pressing the
+  action button. Vanilla `UsableMissionObject.OnUse` displaces the AI pilot,
+  `MissionShip.UpdateController` returns the formation to player control and
+  switches the ship to manual steering.
 - If the player is killed while on the ballista, the flagship stays under AI
   control for the rest of the battle.
 - After the player has taken the helm, leaving it again follows vanilla
@@ -231,24 +233,24 @@ ships fall back to vanilla.
 - Do not patch the siege-engine calculation model or any accuracy/reload/ammo
   code.
 
-### Helm handover
+### Taking the helm
 
-- The mission behaviour ticks a check of whether `Agent.Main` is still the pilot
-  of the flagship's `ShipSiegeWeapon`. When the player stops using the ballista
-  while alive:
-  - call `Formation.SetControlledByAI(false, false)` on the flagship formation;
-  - stop the AI helm pilot with `ShipControllerMachine.PilotAgent.StopUsingGameObject`;
-  - call `ShipControllerMachine.SetIsDisabledForAI(true)` and
-    `PilotStandingPoint.SetUsableByPlayerOnly()` so the AI crew cannot retake the
-    helm;
-  - log the handover.
-- `MissionShip.UpdateController` then switches the ship to
-  `ShipControllerType.Player` as soon as the player uses the helm, so the player
-  steers manually.
-- The ship is not steered between the player leaving the ballista and taking the
-  helm. This mirrors vanilla behaviour when the player leaves the helm.
-- If the player is killed on the ballista, no handover is performed and the
-  flagship stays AI-controlled.
+- No custom handover code is needed. Vanilla already allows a player to use a
+  standing point occupied by an AI:
+  `UsableMachine.GetValidVacantReachableStandingPointForAgent` accepts a standing
+  point with an AI user, and `UsableMissionObject.OnUse` stops the AI user when
+  a player uses the object.
+- When the player uses the flagship's `ShipControllerMachine`:
+  - vanilla stops the AI helm pilot and makes the player the pilot;
+  - `MissionShip.UpdateController` sees a player-controlled pilot, calls
+    `Formation.SetControlledByAI(false, false)` and switches the ship to
+    `ShipControllerType.Player`, so the player steers manually.
+- The mod must not block this. The `IsPlayerShip` helper used by the
+  `ManageShipDetachments` transpiler returns false only while the player is the
+  pilot of the ballista; once the player leaves it, vanilla conditions apply
+  again.
+- If the player is killed on the ballista, no handover happens; the flagship
+  stays AI-controlled.
 
 ### Persistence
 
@@ -291,23 +293,19 @@ ships fall back to vanilla.
     prefab override, and the installed DLL hash matches the built hash.
 11. Clearing an operator badge and cancelling keeps the slot empty for that
     battle; the vanilla crew mans the ballista.
-12. Leaving the flagship's ballista while alive frees the helm; the player can
-    take the helm and steer the flagship manually. The ship waits until the
-    player takes it.
+12. Leaving the flagship's ballista leaves the ship under AI steering; walking
+    to the helm and pressing the action button displaces the AI pilot and lets
+    the player steer manually.
 
 ## Risks and open points for the builder
 
 - **Player-as-operator side effect:** switching the flagship formation to AI
   control may affect command of the player's troops. This is the accepted
   consequence of "ship to AI captain" and must be confirmed in game.
-- **Handover gap:** after the player leaves the ballista, the flagship is
-  player-controlled but has no helm pilot until the player takes the helm, so it
-  stops moving. This mirrors vanilla when the player leaves the helm, but it
-  should be confirmed in game. If it feels wrong, the handover can instead wait
-  until the player approaches the helm.
-- **AI retaking the helm:** after the handover, the helm is disabled for AI and
-  reserved for the player. Verify in game that neither the formation captain nor
-  a crew member takes it back before the player does.
+- **Taking the helm from the AI:** vanilla supports a player displacing an AI
+  user of a standing point. Verify in game that the helm action prompt appears
+  while the AI is steering and that the formation returns to player control
+  after the player takes over.
 - **Later vanilla reassignment:** a companion operator may later be reassigned by
   vanilla `ShipOrder` (for example when boarding priority rises). Version 1
   guarantees assignment at battle start; later reassignment follows vanilla. If
