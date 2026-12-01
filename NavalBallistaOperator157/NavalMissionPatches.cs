@@ -10,14 +10,43 @@ using TaleWorlds.MountAndBlade;
 namespace NavalBallistaOperator157
 {
     /// <summary>
-    /// Mission-end hooks. The actual end-of-mission work is owned by
-    /// BallistaOperatorMissionBehavior, so this class only exposes the persistence
-    /// helper and keeps the patch bootstrap symmetrical.
+    /// Mission-end hooks. Vanilla NavalShipsLogic.OnEndMission removes every ship
+    /// from AllShips, so persistence must run before that removal rather than in a
+    /// later mission behavior callback.
     /// </summary>
     internal static class NavalMissionPatches
     {
         internal static void Install(Harmony harmony)
         {
+            try
+            {
+                var target = AccessTools.Method(typeof(NavalShipsLogic), "OnEndMission");
+                if (target == null)
+                {
+                    Log.Write("NavalShipsLogic.OnEndMission not found; operator persistence disabled.");
+                    return;
+                }
+
+                var prefix = AccessTools.Method(typeof(NavalMissionPatches), "SaveRememberedOperatorsOnEndMissionPrefix");
+                harmony.Patch(target, prefix: new HarmonyMethod(prefix));
+                Log.Write("NavalShipsLogic.OnEndMission persistence prefix installed.");
+            }
+            catch (Exception ex)
+            {
+                Log.Write("NavalShipsLogic.OnEndMission persistence patch failed: " + ex.Message);
+            }
+        }
+
+        private static void SaveRememberedOperatorsOnEndMissionPrefix(NavalShipsLogic __instance)
+        {
+            try
+            {
+                BallistaOperatorPersistence.SaveRememberedOperators(__instance);
+            }
+            catch (Exception ex)
+            {
+                Log.Write("OnEndMission persistence prefix failed: " + ex.Message);
+            }
         }
     }
 
@@ -27,23 +56,22 @@ namespace NavalBallistaOperator157
     /// </summary>
     internal static class BallistaOperatorPersistence
     {
-        internal static void SaveRememberedOperators()
+        internal static void SaveRememberedOperators(NavalShipsLogic shipsLogic)
         {
             try
             {
-                Mission mission = Mission.Current;
-                if (mission == null)
+                if (shipsLogic == null)
                 {
+                    Log.Write("Persistence: ships logic missing.");
                     return;
                 }
 
-                NavalShipsLogic shipsLogic = mission.GetMissionBehavior<NavalShipsLogic>();
                 NavalBallistaOperatorCampaignBehavior campaignBehavior =
                     Campaign.Current?.GetCampaignBehavior<NavalBallistaOperatorCampaignBehavior>();
 
-                if (shipsLogic == null || campaignBehavior == null)
+                if (campaignBehavior == null)
                 {
-                    Log.Write("Persistence: ships logic or campaign behavior missing.");
+                    Log.Write("Persistence: campaign behavior missing.");
                     return;
                 }
 
@@ -61,13 +89,13 @@ namespace NavalBallistaOperator157
                     }
 
                     CharacterObject troop = pilot.Origin?.Troop as CharacterObject;
-                    if (troop == null)
+                    if (troop == null || troop.IsPlayerCharacter)
                     {
                         continue;
                     }
 
                     Hero hero = troop.HeroObject;
-                    if (hero == null || troop.IsPlayerCharacter)
+                    if (hero == null)
                     {
                         continue;
                     }

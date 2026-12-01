@@ -30,15 +30,6 @@ namespace NavalBallistaOperator157
         {
             try
             {
-                BallistaOperatorPersistence.SaveRememberedOperators();
-            }
-            catch (Exception ex)
-            {
-                Log.Write("Saving remembered operators failed: " + ex.Message);
-            }
-
-            try
-            {
                 BallistaOperatorSelectionManager.Reset();
             }
             catch (Exception ex)

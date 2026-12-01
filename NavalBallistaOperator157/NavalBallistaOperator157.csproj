@@ -42,6 +42,7 @@
     <Compile Include="NavalOrderOfBattlePatches.cs" />
     <Compile Include="NavalDeploymentPatches.cs" />
     <Compile Include="NavalMissionPatches.cs" />
+    <Compile Include="NavalShipOrderPatches.cs" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using NavalDLC.CharacterDevelopment;
 using NavalDLC.Missions.Objects;
 using NavalDLC.ViewModelCollection.OrderOfBattle;
@@ -18,6 +19,9 @@ namespace NavalBallistaOperator157
     /// <summary>
     /// Per-battle state for ballista operator selection on the naval deployment
     /// screen. This state is deliberately mission-scoped: it is never saved.
+    ///
+    /// Manual assignments are kept separately from automatic assignments so a
+    /// fresh auto-resolution cannot mistake an old auto choice for a manual one.
     /// </summary>
     internal static class BallistaOperatorSelectionManager
     {
@@ -36,7 +40,18 @@ namespace NavalBallistaOperator157
         internal static NavalBallistaFormationItemVM ActiveFormation;
         internal static NavalOrderOfBattleHeroItemVM DraggedHero;
 
-        private static readonly Dictionary<int, OperatorAssignment> Assignments =
+        /// <summary>
+        /// Manual choices only. An explicit no-operator choice is separate so it
+        /// survives auto resolution for this battle.
+        /// </summary>
+        private static readonly Dictionary<int, OperatorAssignment> ManualAssignments =
+            new Dictionary<int, OperatorAssignment>();
+
+        /// <summary>
+        /// Current auto-resolver output. Rebuilt from manual state and the current
+        /// pool whenever the screen refreshes or the battle starts.
+        /// </summary>
+        private static readonly Dictionary<int, OperatorAssignment> AutoAssignments =
             new Dictionary<int, OperatorAssignment>();
 
         private static readonly HashSet<int> NoOperatorShips = new HashSet<int>();
@@ -52,7 +67,14 @@ namespace NavalBallistaOperator157
         private static readonly Dictionary<NavalOrderOfBattleHeroItemVM, bool> OriginalSelection =
             new Dictionary<NavalOrderOfBattleHeroItemVM, bool>();
 
-        private static bool ResolvedOnce;
+        private static readonly Dictionary<NavalOrderOfBattleHeroItemVM, bool> OriginalDisabled =
+            new Dictionary<NavalOrderOfBattleHeroItemVM, bool>();
+
+        private static readonly HashSet<NavalOrderOfBattleHeroItemVM> TemporarilyAddedHeroes =
+            new HashSet<NavalOrderOfBattleHeroItemVM>();
+
+        private static readonly FieldInfo AllHeroesField =
+            typeof(NavalOrderOfBattleVM).GetField("_allHeroes", BindingFlags.Instance | BindingFlags.NonPublic);
 
         internal static void BeginScreen(NavalOrderOfBattleVM screen)
         {
@@ -70,7 +92,7 @@ namespace NavalBallistaOperator157
 
         internal static void BeginSelection(NavalBallistaFormationItemVM formation)
         {
-            if (Screen == null || formation == null || !HasBallista(formation))
+            if (Screen == null || formation == null || !IsAssignableFormation(formation))
             {
                 return;
             }
@@ -81,7 +103,8 @@ namespace NavalBallistaOperator157
 
             Screen.ExecuteClearHeroAndShipSelection();
             IsSelecting = true;
-            HighlightFreeCandidates();
+            RefreshCandidateList(Screen);
+            EnsureCandidatesVisible(Screen);
             ApplyOperatorState(Screen);
         }
 
@@ -107,6 +130,7 @@ namespace NavalBallistaOperator157
             }
 
             OriginalSelection.Clear();
+            RestoreDisabledStateAndPool();
             DraggedHero = null;
             IsSelecting = false;
             ActiveFormation = null;
@@ -131,7 +155,7 @@ namespace NavalBallistaOperator157
                 return false;
             }
 
-            if (!HasBallista(formation) || !IsFree(heroVm) || IsCaptain(heroVm) || IsOperatorHero(heroVm))
+            if (!IsAssignableFormation(formation) || !IsFree(heroVm) || IsCaptain(heroVm) || IsOperatorHero(heroVm))
             {
                 return false;
             }
@@ -149,7 +173,7 @@ namespace NavalBallistaOperator157
                 return false;
             }
 
-            Assignments[key] = new OperatorAssignment
+            ManualAssignments[key] = new OperatorAssignment
             {
                 ShipKey = key,
                 Origin = heroVm.AgentOrigin,
@@ -158,6 +182,7 @@ namespace NavalBallistaOperator157
                 HeroVm = heroVm
             };
 
+            AutoAssignments.Remove(key);
             NoOperatorShips.Remove(key);
             CancelSelection();
             ApplyOperatorState(Screen);
@@ -170,7 +195,7 @@ namespace NavalBallistaOperator157
 
         internal static bool AssignPlayer(NavalBallistaFormationItemVM formation)
         {
-            if (Screen == null || formation == null || !HasBallista(formation) || !formation.CanUsePlayerOperator)
+            if (Screen == null || formation == null || !IsAssignableFormation(formation) || !formation.CanUsePlayerOperator)
             {
                 return false;
             }
@@ -181,13 +206,14 @@ namespace NavalBallistaOperator157
                 return false;
             }
 
-            Assignments[key] = new OperatorAssignment
+            ManualAssignments[key] = new OperatorAssignment
             {
                 ShipKey = key,
                 IsPlayer = true,
                 IsManual = true
             };
 
+            AutoAssignments.Remove(key);
             NoOperatorShips.Remove(key);
             CancelSelection();
             ApplyOperatorState(Screen);
@@ -198,14 +224,15 @@ namespace NavalBallistaOperator157
 
         internal static void ClearAndBegin(NavalBallistaFormationItemVM formation)
         {
-            if (Screen == null || formation == null || !HasBallista(formation))
+            if (Screen == null || formation == null || !IsAssignableFormation(formation))
             {
                 return;
             }
 
             if (TryGetShipKey(formation, out int key, out _))
             {
-                Assignments.Remove(key);
+                ManualAssignments.Remove(key);
+                AutoAssignments.Remove(key);
                 NoOperatorShips.Add(key);
             }
 
@@ -214,14 +241,15 @@ namespace NavalBallistaOperator157
 
         internal static void ClearAssignment(NavalBallistaFormationItemVM formation)
         {
-            if (Screen == null || formation == null || !HasBallista(formation))
+            if (Screen == null || formation == null || !IsAssignableFormation(formation))
             {
                 return;
             }
 
             if (TryGetShipKey(formation, out int key, out _))
             {
-                Assignments.Remove(key);
+                ManualAssignments.Remove(key);
+                AutoAssignments.Remove(key);
                 NoOperatorShips.Add(key);
             }
 
@@ -236,39 +264,9 @@ namespace NavalBallistaOperator157
                 return;
             }
 
-            if (ResolvedOnce)
-            {
-                ApplyOperatorState(screen);
-                return;
-            }
-
-            ResolvedOnce = true;
-            Candidates.Clear();
-            OriginsByHeroId.Clear();
-            HeroVmByHeroId.Clear();
-
-            var captainHeroVms = new HashSet<NavalOrderOfBattleHeroItemVM>();
-            foreach (var formation in screen.AllFormations)
-            {
-                if (formation != null && formation.Captain != null)
-                {
-                    captainHeroVms.Add(formation.Captain);
-                }
-            }
-
-            foreach (var heroVm in screen.UnassignedHeroes)
-            {
-                if (heroVm == null || heroVm.IsDisabled || heroVm.IsMainHero || captainHeroVms.Contains(heroVm))
-                {
-                    continue;
-                }
-
-                var candidate = ToCandidate(heroVm);
-                if (candidate != null)
-                {
-                    Candidates.Add(candidate);
-                }
-            }
+            ValidateManualAssignments();
+            ClearAutoAssignments();
+            RefreshCandidateList(screen);
 
             var slots = BuildSlots(screen, includeCurrentAssignments: true);
             var freeCandidates = Candidates.Where(c => IsCandidateAvailable(c)).ToList();
@@ -290,7 +288,9 @@ namespace NavalBallistaOperator157
                 return;
             }
 
-            ValidateAssignments();
+            ValidateManualAssignments();
+            ClearAutoAssignments();
+            RefreshCandidateList(Screen);
 
             var slots = BuildSlots(Screen, includeCurrentAssignments: true);
             var freeCandidates = Candidates.Where(c => IsCandidateAvailable(c)).ToList();
@@ -313,39 +313,15 @@ namespace NavalBallistaOperator157
 
             Screen = screen;
 
-            ValidateAssignments();
+            ValidateManualAssignments();
+            ValidateAutoAssignments();
 
-            // Assigned operators must not be selectable as captains.
-            foreach (var heroVm in screen.UnassignedHeroes.ToArray())
+            RemoveOperatorHeroesFromPool(screen);
+
+            if (IsSelecting)
             {
-                if (heroVm != null && IsOperatorHero(heroVm))
-                {
-                    screen.UnassignedHeroes.Remove(heroVm);
-                }
-            }
-
-            // Free companions that were temporarily out of the pool return.
-            foreach (var candidate in Candidates)
-            {
-                if (candidate == null || candidate.IsMainHero)
-                {
-                    continue;
-                }
-
-                if (!HeroVmByHeroId.TryGetValue(candidate.HeroId, out var heroVm) || heroVm == null)
-                {
-                    continue;
-                }
-
-                if (IsOperatorHero(heroVm) || IsCaptain(heroVm))
-                {
-                    continue;
-                }
-
-                if (heroVm.GetCanBeUnassignedOrMoved() && !screen.UnassignedHeroes.Contains(heroVm))
-                {
-                    screen.UnassignedHeroes.Add(heroVm);
-                }
+                RefreshCandidateList(screen);
+                EnsureCandidatesVisible(screen);
             }
 
             foreach (var formation in screen.AllFormations)
@@ -370,9 +346,19 @@ namespace NavalBallistaOperator157
                 return;
             }
 
-            foreach (var heroVm in Screen.UnassignedHeroes)
+            foreach (var candidate in Candidates)
             {
-                if (heroVm == null || !IsFree(heroVm) || IsCaptain(heroVm) || IsOperatorHero(heroVm))
+                if (candidate == null || candidate.IsMainHero)
+                {
+                    continue;
+                }
+
+                if (!HeroVmByHeroId.TryGetValue(candidate.HeroId, out var heroVm) || heroVm == null)
+                {
+                    continue;
+                }
+
+                if (IsCaptain(heroVm) || IsOperatorHero(heroVm))
                 {
                     continue;
                 }
@@ -401,6 +387,8 @@ namespace NavalBallistaOperator157
 
             try
             {
+                // The static Input API in 1.5.7 has IsKeyReleased, not the
+                // Gauntlet screen-layer IsHotKeyReleased used by the deployment view.
                 if (Input.IsKeyReleased(InputKey.Escape))
                 {
                     CancelSelection();
@@ -413,17 +401,19 @@ namespace NavalBallistaOperator157
 
         internal static void Reset()
         {
-            Assignments.Clear();
+            ManualAssignments.Clear();
+            AutoAssignments.Clear();
             NoOperatorShips.Clear();
             Candidates.Clear();
             OriginsByHeroId.Clear();
             HeroVmByHeroId.Clear();
             OriginalSelection.Clear();
+            OriginalDisabled.Clear();
+            TemporarilyAddedHeroes.Clear();
             IsSelecting = false;
             ActiveFormation = null;
             DraggedHero = null;
             Screen = null;
-            ResolvedOnce = false;
         }
 
         internal static bool HasAssignment(NavalBallistaFormationItemVM formation, out OperatorAssignment assignment)
@@ -434,7 +424,12 @@ namespace NavalBallistaOperator157
                 return false;
             }
 
-            return Assignments.TryGetValue(key, out assignment) && assignment != null;
+            if (ManualAssignments.TryGetValue(key, out assignment) && assignment != null)
+            {
+                return true;
+            }
+
+            return AutoAssignments.TryGetValue(key, out assignment) && assignment != null;
         }
 
         internal static bool IsNoOperatorShip(NavalBallistaFormationItemVM formation)
@@ -480,6 +475,11 @@ namespace NavalBallistaOperator157
                 && formation.Ship.MissionShip.ShipSiegeWeapon != null;
         }
 
+        internal static bool IsAssignableFormation(NavalBallistaFormationItemVM formation)
+        {
+            return HasBallista(formation) && formation.IsEnabled && formation.IsSelectable;
+        }
+
         internal static bool CanAssignHero(NavalOrderOfBattleHeroItemVM heroVm)
         {
             return heroVm != null
@@ -490,17 +490,37 @@ namespace NavalBallistaOperator157
 
         internal static List<OperatorAssignment> GetAssignmentsSnapshot()
         {
-            return Assignments.Values
-                .Where(a => a != null)
-                .ToList();
+            var snapshot = new List<OperatorAssignment>();
+            var seen = new HashSet<int>();
+
+            // Manual choices win over auto choices for the same ship.
+            foreach (var pair in ManualAssignments)
+            {
+                if (pair.Value != null && !seen.Contains(pair.Key))
+                {
+                    snapshot.Add(pair.Value);
+                    seen.Add(pair.Key);
+                }
+            }
+
+            foreach (var pair in AutoAssignments)
+            {
+                if (pair.Value != null && !seen.Contains(pair.Key))
+                {
+                    snapshot.Add(pair.Value);
+                    seen.Add(pair.Key);
+                }
+            }
+
+            return snapshot;
         }
 
         internal static bool IsFree(NavalOrderOfBattleHeroItemVM heroVm)
         {
             return heroVm != null
-                && !heroVm.IsDisabled
                 && !heroVm.IsMainHero
-                && heroVm.GetCanBeUnassignedOrMoved();
+                && !IsCaptain(heroVm)
+                && !IsOperatorHero(heroVm);
         }
 
         internal static string HeroIdOf(NavalOrderOfBattleHeroItemVM heroVm)
@@ -529,25 +549,25 @@ namespace NavalBallistaOperator157
             return null;
         }
 
-        private static void ValidateAssignments()
+        private static void ValidateManualAssignments()
         {
             if (Screen == null)
             {
                 return;
             }
 
-            foreach (var key in Assignments.Keys.ToArray())
+            foreach (var key in ManualAssignments.Keys.ToArray())
             {
-                if (!Assignments.TryGetValue(key, out var assignment) || assignment == null)
+                if (!ManualAssignments.TryGetValue(key, out var assignment) || assignment == null)
                 {
                     continue;
                 }
 
                 var formation = FindByKey(Screen, key);
-                if (formation == null || !HasBallista(formation))
+                if (formation == null || !IsAssignableFormation(formation))
                 {
-                    Assignments.Remove(key);
-                    Log.Write("Dropped assignment: no ballista formation for shipKey=" + key);
+                    ManualAssignments.Remove(key);
+                    Log.Write("Dropped manual assignment: no selectable ballista formation for shipKey=" + key);
                     continue;
                 }
 
@@ -556,17 +576,59 @@ namespace NavalBallistaOperator157
                     continue;
                 }
 
-                if (assignment.HeroVm == null || !IsFree(assignment.HeroVm) || IsCaptain(assignment.HeroVm))
+                if (assignment.HeroVm == null
+                    || assignment.HeroVm.IsMainHero
+                    || IsCaptain(assignment.HeroVm)
+                    || !string.Equals(HeroIdOf(assignment.HeroVm), assignment.HeroId, StringComparison.Ordinal))
                 {
-                    Assignments.Remove(key);
-                    Log.Write("Dropped assignment: hero is no longer free for shipKey=" + key);
+                    ManualAssignments.Remove(key);
+                    Log.Write("Dropped manual assignment: hero is no longer free for shipKey=" + key);
+                }
+            }
+        }
+
+        private static void ValidateAutoAssignments()
+        {
+            if (Screen == null)
+            {
+                return;
+            }
+
+            foreach (var key in AutoAssignments.Keys.ToArray())
+            {
+                if (!AutoAssignments.TryGetValue(key, out var assignment) || assignment == null)
+                {
+                    continue;
+                }
+
+                var formation = FindByKey(Screen, key);
+                if (formation == null || !IsAssignableFormation(formation))
+                {
+                    AutoAssignments.Remove(key);
+                    Log.Write("Dropped auto assignment: no selectable ballista formation for shipKey=" + key);
+                    continue;
+                }
+
+                if (assignment.IsPlayer)
+                {
+                    AutoAssignments.Remove(key);
+                    continue;
+                }
+
+                if (assignment.HeroVm == null
+                    || assignment.HeroVm.IsMainHero
+                    || IsCaptain(assignment.HeroVm)
+                    || !string.Equals(HeroIdOf(assignment.HeroVm), assignment.HeroId, StringComparison.Ordinal))
+                {
+                    AutoAssignments.Remove(key);
+                    Log.Write("Dropped auto assignment: hero is no longer free for shipKey=" + key);
                 }
             }
         }
 
         private static bool IsCandidateAvailable(OperatorCandidate candidate)
         {
-            if (candidate == null || candidate.IsPlayer)
+            if (candidate == null || candidate.IsPlayer || candidate.IsMainHero)
             {
                 return false;
             }
@@ -624,7 +686,7 @@ namespace NavalBallistaOperator157
 
             HeroVmByHeroId.TryGetValue(candidate.HeroId, out var heroVm);
 
-            Assignments[slot.ShipKey] = new OperatorAssignment
+            AutoAssignments[slot.ShipKey] = new OperatorAssignment
             {
                 ShipKey = slot.ShipKey,
                 Origin = origin,
@@ -643,7 +705,7 @@ namespace NavalBallistaOperator157
 
             foreach (var formation in screen.AllFormations)
             {
-                if (!(formation is NavalBallistaFormationItemVM ballistaFormation) || !HasBallista(ballistaFormation))
+                if (!(formation is NavalBallistaFormationItemVM ballistaFormation) || !IsAssignableFormation(ballistaFormation))
                 {
                     continue;
                 }
@@ -659,12 +721,12 @@ namespace NavalBallistaOperator157
                     NoOperator = NoOperatorShips.Contains(key)
                 };
 
-                if (includeCurrentAssignments && Assignments.TryGetValue(key, out var assignment) && assignment != null)
+                if (includeCurrentAssignments
+                    && ManualAssignments.TryGetValue(key, out var assignment)
+                    && assignment != null)
                 {
                     slot.ManualIsPlayer = assignment.IsPlayer;
                     slot.ManualHeroId = assignment.IsPlayer ? null : assignment.HeroId;
-                    slot.AssignedIsPlayer = assignment.IsPlayer;
-                    slot.AssignedHeroId = assignment.IsPlayer ? null : assignment.HeroId;
                 }
 
                 var campaign = GetCampaignBehavior();
@@ -718,15 +780,192 @@ namespace NavalBallistaOperator157
                 return false;
             }
 
-            foreach (var assignment in Assignments.Values)
+            foreach (var assignment in ManualAssignments.Values)
             {
-                if (!assignment.IsPlayer && assignment.Origin != null && assignment.Origin == heroVm.AgentOrigin)
+                if (assignment != null
+                    && !assignment.IsPlayer
+                    && assignment.Origin != null
+                    && assignment.Origin == heroVm.AgentOrigin)
+                {
+                    return true;
+                }
+            }
+
+            foreach (var assignment in AutoAssignments.Values)
+            {
+                if (assignment != null
+                    && !assignment.IsPlayer
+                    && assignment.Origin != null
+                    && assignment.Origin == heroVm.AgentOrigin)
                 {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        private static void ClearAutoAssignments()
+        {
+            AutoAssignments.Clear();
+        }
+
+        /// <summary>
+        /// Rebuild the candidate list from every hero VM, not just the
+        /// UnassignedHeroes pool. Vanilla removes disabled companions from that
+        /// pool when the player is not the general; operators are still allowed
+        /// for those heroes through the mod's custom badge.
+        /// </summary>
+        private static void RefreshCandidateList(NavalOrderOfBattleVM screen)
+        {
+            Candidates.Clear();
+            OriginsByHeroId.Clear();
+            HeroVmByHeroId.Clear();
+
+            foreach (var heroVm in GetAllHeroes(screen))
+            {
+                if (heroVm == null
+                    || heroVm.IsMainHero
+                    || IsCaptain(heroVm)
+                    || IsOperatorHero(heroVm))
+                {
+                    continue;
+                }
+
+                var candidate = ToCandidate(heroVm);
+                if (candidate != null)
+                {
+                    Candidates.Add(candidate);
+                }
+            }
+        }
+
+        private static List<NavalOrderOfBattleHeroItemVM> GetAllHeroes(NavalOrderOfBattleVM screen)
+        {
+            if (screen == null)
+            {
+                return new List<NavalOrderOfBattleHeroItemVM>();
+            }
+
+            try
+            {
+                if (AllHeroesField != null)
+                {
+                    var value = AllHeroesField.GetValue(screen) as List<NavalOrderOfBattleHeroItemVM>;
+                    if (value != null && value.Count > 0)
+                    {
+                        return value;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Write("All heroes reflection failed: " + ex.Message);
+            }
+
+            // Fallback keeps the feature usable, but disabled companions will not
+            // be reachable when the player is not the general.
+            return screen.UnassignedHeroes.ToList();
+        }
+
+        /// <summary>
+        /// Temporarily clear IsDisabled for free candidates while selection mode is
+        /// active, and put them in the pool if vanilla's non-general rule removed
+        /// them. The original values are restored on cancel/assign.
+        /// </summary>
+        private static void EnsureCandidatesVisible(NavalOrderOfBattleVM screen)
+        {
+            foreach (var candidate in Candidates)
+            {
+                if (candidate == null || candidate.IsMainHero)
+                {
+                    continue;
+                }
+
+                if (!HeroVmByHeroId.TryGetValue(candidate.HeroId, out var heroVm) || heroVm == null)
+                {
+                    continue;
+                }
+
+                if (IsCaptain(heroVm) || IsOperatorHero(heroVm))
+                {
+                    continue;
+                }
+
+                bool wasDisabled = heroVm.IsDisabled;
+                if (wasDisabled)
+                {
+                    if (!OriginalDisabled.ContainsKey(heroVm))
+                    {
+                        OriginalDisabled[heroVm] = true;
+                    }
+
+                    heroVm.IsDisabled = false;
+                }
+
+                if (!screen.UnassignedHeroes.Contains(heroVm))
+                {
+                    screen.UnassignedHeroes.Add(heroVm);
+                    TemporarilyAddedHeroes.Add(heroVm);
+                }
+                else if (wasDisabled && !TemporarilyAddedHeroes.Contains(heroVm))
+                {
+                    // Already visible but disabled; the disabled value is tracked
+                    // separately and restored on cancel, without removing it from
+                    // the pool it already belonged to.
+                    Log.Write("Candidate was already in pool and disabled; temporary visibility applied.");
+                }
+            }
+        }
+
+        private static void RestoreDisabledStateAndPool()
+        {
+            if (Screen != null && Screen.UnassignedHeroes != null)
+            {
+                foreach (var heroVm in TemporarilyAddedHeroes)
+                {
+                    if (heroVm != null)
+                    {
+                        if (Screen.UnassignedHeroes.Contains(heroVm))
+                        {
+                            Screen.UnassignedHeroes.Remove(heroVm);
+                        }
+                    }
+                }
+            }
+
+            foreach (var pair in OriginalDisabled)
+            {
+                if (pair.Key != null)
+                {
+                    try
+                    {
+                        pair.Key.IsDisabled = pair.Value;
+                    }
+                    catch
+                    {
+                    }
+                }
+            }
+
+            TemporarilyAddedHeroes.Clear();
+            OriginalDisabled.Clear();
+        }
+
+        private static void RemoveOperatorHeroesFromPool(NavalOrderOfBattleVM screen)
+        {
+            if (screen == null || screen.UnassignedHeroes == null)
+            {
+                return;
+            }
+
+            foreach (var heroVm in screen.UnassignedHeroes.ToArray())
+            {
+                if (heroVm != null && IsOperatorHero(heroVm))
+                {
+                    screen.UnassignedHeroes.Remove(heroVm);
+                }
+            }
         }
 
         private static NavalBallistaOperatorCampaignBehavior GetCampaignBehavior()

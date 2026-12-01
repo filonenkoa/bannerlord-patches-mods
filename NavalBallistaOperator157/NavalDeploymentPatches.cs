@@ -80,7 +80,47 @@ namespace NavalBallistaOperator157
             }
 
             BallistaOperatorSelectionManager.ResolveForBattleStart();
+            ApplyAssignments(shipsLogic, agentsLogic);
+        }
 
+        /// <summary>
+        /// ShipOrder.ManageShipDetachments prefix hook. During deployment this
+        /// keeps a designated operator attached before vanilla random crew
+        /// selection runs. Outside deployment mode it is deliberately a no-op so
+        /// the player can later take the helm from an AI-controlled flagship.
+        /// </summary>
+        internal static void EnsureAssignedOperatorsForDeployment()
+        {
+            try
+            {
+                Mission mission = Mission.Current;
+                if (mission == null)
+                {
+                    return;
+                }
+
+                var shipsLogic = mission.GetMissionBehavior<NavalShipsLogic>();
+                var agentsLogic = mission.GetMissionBehavior<NavalAgentsLogic>();
+                if (shipsLogic == null || agentsLogic == null)
+                {
+                    return;
+                }
+
+                if (!shipsLogic.IsDeploymentMode)
+                {
+                    return;
+                }
+
+                ApplyAssignments(shipsLogic, agentsLogic);
+            }
+            catch (Exception ex)
+            {
+                Log.Write("Deployment operator reassert failed: " + ex.Message);
+            }
+        }
+
+        private static void ApplyAssignments(NavalShipsLogic shipsLogic, NavalAgentsLogic agentsLogic)
+        {
             foreach (var assignment in BallistaOperatorSelectionManager.GetAssignmentsSnapshot())
             {
                 if (assignment == null)
@@ -197,12 +237,18 @@ namespace NavalBallistaOperator157
             var flags = Agent.StopUsingGameObjectFlags.AutoAttachAfterStoppingUsingGameObject
                 | Agent.StopUsingGameObjectFlags.DoNotWieldWeaponAfterStoppingUsingGameObject;
 
+            if (weapon.PilotStandingPoint == null || weapon.PilotStandingPointSlotIndex < 0)
+            {
+                Log.Write("Ballista pilot standing point missing for shipKey=" + campaignKey(ship));
+                return;
+            }
+
             if (weapon.PilotAgent != null)
             {
                 weapon.PilotAgent.StopUsingGameObject(true, flags);
             }
 
-            if (weapon.PilotStandingPoint != null && weapon.PilotStandingPoint.MovingAgent != null && weapon.PilotStandingPoint.MovingAgent != agent)
+            if (weapon.PilotStandingPoint.MovingAgent != null && weapon.PilotStandingPoint.MovingAgent != agent)
             {
                 weapon.PilotStandingPoint.MovingAgent.StopUsingGameObject(true, flags);
             }
@@ -266,6 +312,11 @@ namespace NavalBallistaOperator157
         {
             foreach (var ship in shipsLogic.AllShips)
             {
+                if (ship == null)
+                {
+                    continue;
+                }
+
                 if (ship.ShipOrigin is Ship campaignShip && campaignShip.RandomValue == key)
                 {
                     return ship;

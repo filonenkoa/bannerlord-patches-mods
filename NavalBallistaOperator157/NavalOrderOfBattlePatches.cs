@@ -251,8 +251,17 @@ namespace NavalBallistaOperator157
         {
             try
             {
-                BallistaOperatorSelectionManager.BeginScreen(__instance);
-                BallistaOperatorSelectionManager.ApplyOperatorState(__instance);
+                if (BallistaOperatorSelectionManager.IsSelecting)
+                {
+                    BallistaOperatorSelectionManager.BeginScreen(__instance);
+                    BallistaOperatorSelectionManager.ApplyOperatorState(__instance);
+                }
+                else
+                {
+                    // Rebuild auto state every refresh so pool changes, new captains
+                    // and disabled formations do not leave old auto choices behind.
+                    BallistaOperatorSelectionManager.ResolveAutoSelection(__instance);
+                }
             }
             catch (Exception ex)
             {

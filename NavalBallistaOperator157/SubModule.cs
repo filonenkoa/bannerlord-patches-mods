@@ -31,6 +31,7 @@ namespace NavalBallistaOperator157
                 NavalOrderOfBattlePatches.Install(_harmony);
                 NavalDeploymentPatches.Install(_harmony);
                 NavalMissionPatches.Install(_harmony);
+                NavalShipOrderPatches.Install(_harmony);
                 Log.Write("Harmony patches installed.");
             }
             catch (Exception ex)

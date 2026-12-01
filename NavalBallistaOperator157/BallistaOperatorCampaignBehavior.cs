@@ -47,7 +47,8 @@ namespace NavalBallistaOperator157
         {
             EnsureLists();
 
-            for (int i = 0; i < _shipKeys.Count; i++)
+            int count = Math.Min(_shipKeys.Count, _heroIds.Count);
+            for (int i = 0; i < count; i++)
             {
                 if (_shipKeys[i] == shipKey)
                 {

@@ -25,6 +25,8 @@ namespace NavalBallistaOperator157
 
         private readonly BasicTooltipViewModel _ballistaOperatorTooltip;
 
+        private readonly HintViewModel _assignBallistaOperatorHint;
+
         public NavalBallistaFormationItemVM(
             Formation formation,
             Action<NavalOrderOfBattleFormationItemVM> onSelected,
@@ -33,6 +35,7 @@ namespace NavalBallistaOperator157
             : base(formation, onSelected, onClassChanged, onFilterToggled)
         {
             _ballistaOperatorTooltip = new BasicTooltipViewModel(() => BuildBallistaOperatorTooltip());
+            _assignBallistaOperatorHint = new HintViewModel(new TextObject("Drop a free companion here"), null);
         }
 
         [DataSourceProperty]
@@ -171,7 +174,7 @@ namespace NavalBallistaOperator157
         {
             get
             {
-                return new HintViewModel(new TextObject("Drop a free companion here"), null);
+                return _assignBallistaOperatorHint;
             }
         }
 
@@ -182,7 +185,10 @@ namespace NavalBallistaOperator157
         public string CancelOperatorLabel => "X";
 
         [DataSourceProperty]
-        public bool IsBallistaOperatorBadgeEnabled => HasBallista;
+        public bool IsBallistaOperatorBadgeEnabled => HasBallista && (HasBallistaOperator || IsAcceptingBallistaOperator);
+
+        [DataSourceProperty]
+        public bool IsBallistaOperatorBadgeInteractionEnabled => HasBallista;
 
         public override void RefreshValues()
         {
@@ -292,6 +298,12 @@ namespace NavalBallistaOperator157
             OnPropertyChangedWithValue(IsCompanionBallistaOperator, "IsCompanionBallistaOperator");
             OnPropertyChangedWithValue(BallistaOperatorImageIdentifier, "BallistaOperatorImageIdentifier");
             OnPropertyChangedWithValue(BallistaOperatorLabel, "BallistaOperatorLabel");
+            OnPropertyChangedWithValue(IsBallistaOperatorBadgeEnabled, "IsBallistaOperatorBadgeEnabled");
+            OnPropertyChangedWithValue(IsBallistaOperatorBadgeInteractionEnabled, "IsBallistaOperatorBadgeInteractionEnabled");
+            OnPropertyChangedWithValue(AssignBallistaOperatorHint, "AssignBallistaOperatorHint");
+            OnPropertyChangedWithValue(BallistaOperatorTooltip, "BallistaOperatorTooltip");
+            OnPropertyChangedWithValue(PlayerOperatorLabel, "PlayerOperatorLabel");
+            OnPropertyChangedWithValue(CancelOperatorLabel, "CancelOperatorLabel");
         }
 
         private List<TooltipProperty> BuildBallistaOperatorTooltip()
