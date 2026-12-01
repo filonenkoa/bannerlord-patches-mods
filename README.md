@@ -13,6 +13,7 @@ All projects are singleplayer-only. You can install any subset, but
 | [`WarSailsCrashFix`](WarSailsCrashFix) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony`, War Sails / NavalDLC | Prevents the naval quest from destroying an already destroyed party at the end of the set-piece battle. |
 | [`NativeBattleGuard`](NativeBattleGuard) | Native code guard, no Harmony | Bannerlord 1.5.7 | Guards three `TaleWorlds.Native.dll` battle-effect paths that dereference a null main-agent pointer after the player agent leaves the battle. |
 | [`CharacterRenamer157`](CharacterRenamer157) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony` | Adds a Rename button to the Character Developer screen (the "Character [C]" menu) for every character shown there - the main hero, clan members and companions. |
+| [`NavalBallistaOperator157`](NavalBallistaOperator157) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony`, War Sails / NavalDLC 1.3.7 | Adds a ballista operator slot to every ship with a ballista on the naval deployment screen, remembers the previous companion operator, and lets the player start on the flagship ballista. Accuracy, reload, ammo and damage formulas are untouched. |
 | [`SmithingEssentialsAllItems`](SmithingEssentialsAllItems) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony`, `SmithingEssentials` v3.4.0 | Removes Smithing Essentials' 100-damage and `blunt` filters so ordinary bows, crossbows, arrows and bolts from every mod (including RBM quivers/arrows) appear in the smelter and research/crafting catalogue. |
 
 Each module has its own README with hotkeys, exact install steps, limitations and build instructions.
@@ -26,6 +27,11 @@ Each module has its own README with hotkeys, exact install steps, limitations an
 
 For `WarSailsCrashFix`, `Bannerlord.Harmony` must also be installed and enabled. Enable it **before**
 `WarSailsCrashFix` in the mod order.
+
+For `NavalBallistaOperator157`, install and enable `Bannerlord.Harmony` and War Sails / NavalDLC
+first, then enable `NavalBallistaOperator157` after them. It ships an override of the naval
+Order of Battle formation prefab and must load after NavalDLC and after any other mod that
+overrides the same prefab.
 
 For `SmithingEssentialsAllItems`, install and enable `SmithingEssentials` v3.4.0 and
 `Bannerlord.Harmony` first, then enable `SmithingEssentialsAllItems` after them.
@@ -55,8 +61,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\CompanionRespec157\build.p
 powershell -NoProfile -ExecutionPolicy Bypass -File .\WarSailsCrashFix\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\NativeBattleGuard\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\SmithingEssentialsAllItems\build.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\CharacterRenamer157\build.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\NavalBallistaOperator157\build.ps1
 
-# or all four, with a custom game path
+# or all six, with a custom game path
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 `
   -BannerlordDir 'D:\SteamLibrary\steamapps\common\Mount & Blade II Bannerlord'
 ```
@@ -86,9 +94,10 @@ WarSailsCrashFix\        Harmony crash fix for the NavalDLC quest
 NativeBattleGuard\       native code guard (+ test\ harness for the patcher)
 SmithingEssentialsAllItems\  Harmony patch for Smithing Essentials 3.4.0
 CharacterRenamer157\   Runtime-injected Rename button in the Character Developer screen (the "Character [C]" menu)
+NavalBallistaOperator157\  Naval ballista operator slot, persistence + mission hooks
 tests\                   eligibility tests and a manual integration harness
 tools\install-module.ps1 local install helper with SHA-256 verification
-build-all.ps1            builds all five projects
+build-all.ps1            builds all six projects
 ```
 
 Compiled output (`bin\`, `obj\`, `dist\`) and runtime logs are ignored by git and are not committed.

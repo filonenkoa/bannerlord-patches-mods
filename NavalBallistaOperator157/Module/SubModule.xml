@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Module>
+  <Name value="Naval Ballista Operator (v1.5.7 Compatible)" />
+  <Id value="NavalBallistaOperator157" />
+  <Version value="v1.0.0" />
+  <RequiredBaseVersion value="v1.5.7" />
+  <DefaultModule value="false" />
+  <ModuleCategory value="Singleplayer" />
+  <ModuleType value="Community" />
+  <Official value="false" />
+  <SingleplayerModule value="true" />
+  <MultiplayerModule value="false" />
+  <DependedModules>
+    <DependedModule Id="Native" DependentVersion="v1.5.7" Optional="false" />
+    <DependedModule Id="SandBoxCore" DependentVersion="v1.5.7" Optional="false" />
+    <DependedModule Id="Sandbox" DependentVersion="v1.5.7" Optional="false" />
+    <DependedModule Id="StoryMode" DependentVersion="v1.5.7" Optional="false" />
+    <DependedModule Id="Bannerlord.Harmony" Optional="false" />
+    <DependedModule Id="NavalDLC" Optional="false" />
+  </DependedModules>
+  <DependedModuleMetadatas>
+    <DependedModuleMetadata id="Native" order="LoadBeforeThis" />
+    <DependedModuleMetadata id="SandBoxCore" order="LoadBeforeThis" />
+    <DependedModuleMetadata id="Sandbox" order="LoadBeforeThis" />
+    <DependedModuleMetadata id="StoryMode" order="LoadBeforeThis" />
+    <DependedModuleMetadata id="Bannerlord.Harmony" order="LoadBeforeThis" />
+    <DependedModuleMetadata id="NavalDLC" order="LoadBeforeThis" />
+  </DependedModuleMetadatas>
+  <SubModules>
+    <SubModule>
+      <Name value="NavalBallistaOperator157" />
+      <DLLName value="NavalBallistaOperator157.dll" />
+      <SubModuleClassType value="NavalBallistaOperator157.SubModule" />
+      <Tags>
+        <Tag key="DedicatedServerType" value="none" />
+        <Tag key="IsNoRenderModeElement" value="false" />
+      </Tags>
+    </SubModule>
+  </SubModules>
+</Module>
