@@ -11,6 +11,8 @@ for Mount & Blade II: Bannerlord 1.5.7 with War Sails / NavalDLC.
   - Drag a highlighted companion onto the badge, or click them, to assign them.
   - On the flagship, a **Player** field appears next to the badge.
   - The **X** button cancels selection without changing the current assignment.
+  - Clicking an assigned badge opens selection without clearing it; the small
+    clear control is the explicit no-operator action.
 - Assigned companions are the actual ballista pilot at battle start; they are
   removed from the free pool so they cannot also be a ship captain.
 - With no manual choice, the mod remembers the **previous companion operator** for
@@ -21,7 +23,8 @@ for Mount & Blade II: Bannerlord 1.5.7 with War Sails / NavalDLC.
 - Leaving the flagship ballista keeps the ship **AI-steered**. Walk to the helm and
   press the action button to displace the AI pilot and steer manually.
 - Clearing a badge and cancelling leaves the slot empty for that battle only; the
-  vanilla crew mans the ballista. The no-operator state is not saved.
+  vanilla crew mans the ballista. The no-operator state is not saved. Clicking
+  the badge again reopens selection without reviving a cleared slot.
 
 ## What it does not do
 

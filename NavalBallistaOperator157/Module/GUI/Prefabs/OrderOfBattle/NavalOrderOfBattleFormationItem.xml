@@ -114,7 +114,7 @@
         </Widget>
 
         <!-- Ballista Operator Badge -->
-        <Widget Id="BallistaOperatorBadgeWidget" UpdateChildrenStates="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="38" SuggestedHeight="38" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="130" MarginTop="18" IsVisible="@HasBallista" IsEnabled="@IsBallistaOperatorBadgeInteractionEnabled" GamepadNavigationIndex="4">
+        <Widget Id="BallistaOperatorBadgeWidget" UpdateChildrenStates="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="38" SuggestedHeight="38" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="130" MarginTop="18" IsVisible="@IsBallistaOperatorBadgeVisible" IsEnabled="@IsBallistaOperatorBadgeInteractionEnabled" GamepadNavigationIndex="4">
           <Children>
             <OrderOfBattleHeroDropWidget Id="BallistaOperatorDropButton" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="OrderOfBattle.CaptainSlot.Frame" DoNotPassEventsToChildren="true" UpdateChildrenStates="true" AcceptDrop="true" Command.Click="ExecuteBallistaOperatorBadgeClick" Command.Drop="ExecuteAcceptBallistaOperator" GamepadNavigationIndex="0">
               <Children>
@@ -128,24 +128,24 @@
             </OrderOfBattleHeroDropWidget>
 
             <!-- Empty operator click and assigned operator clear -->
-            <ButtonWidget Id="BallistaOperatorBeginButton" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="24" SuggestedHeight="20" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="OrderOfBattle.CaptainSlot.Background" Command.Click="ExecuteBeginBallistaOperatorSelection" IsVisible="@IsEmptyBallistaOperatorSlot" GamepadNavigationIndex="0"/>
-            <ButtonWidget Id="BallistaOperatorClearButton" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="12" SuggestedHeight="12" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="2" MarginTop="2" Brush="OrderOfBattle.CaptainSlot.Frame" Command.Click="ExecuteClearBallistaOperator" IsVisible="@HasBallistaOperator" GamepadNavigationIndex="6"/>
-
-            <!-- Player Field (flagship only) -->
-            <ButtonWidget Id="BallistaPlayerButton" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="44" SuggestedHeight="24" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="174" MarginTop="20" Brush="OrderOfBattle.Formation.HeroSlot" Command.Click="ExecuteAcceptPlayerOperator" IsVisible="@ShowPlayerOperatorField" GamepadNavigationIndex="5">
-              <Children>
-                <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" Text="@PlayerOperatorLabel" Brush="Naval.OrderOfBattle.ShipInfo.Text" Brush.FontSize="14"/>
-              </Children>
-            </ButtonWidget>
-
-            <!-- Cancel Selection -->
-            <ButtonWidget Id="BallistaCancelButton" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="18" SuggestedHeight="18" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="222" MarginTop="22" Brush="OrderOfBattle.CaptainSlot.Frame" Command.Click="ExecuteCancelBallistaOperatorSelection" IsVisible="@IsAcceptingBallistaOperator" GamepadNavigationIndex="6">
-              <Children>
-                <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" Text="@CancelOperatorLabel" Brush="Naval.OrderOfBattle.ShipInfo.Text" Brush.FontSize="12"/>
-              </Children>
-            </ButtonWidget>
+            <ButtonWidget Id="BallistaOperatorBeginButton" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="24" SuggestedHeight="20" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="OrderOfBattle.CaptainSlot.Background" Command.Click="ExecuteBeginBallistaOperatorSelection" IsVisible="@IsEmptyBallistaOperatorSlot" GamepadNavigationIndex="8"/>
+            <ButtonWidget Id="BallistaOperatorClearButton" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="12" SuggestedHeight="12" HorizontalAlignment="Right" VerticalAlignment="Top" MarginRight="2" MarginTop="2" Brush="OrderOfBattle.CaptainSlot.Frame" Command.Click="ExecuteClearBallistaOperator" IsVisible="@HasBallistaOperator" IsEnabled="@IsBallistaOperatorBadgeEnabled" GamepadNavigationIndex="7"/>
           </Children>
         </Widget>
+
+        <!-- Player Field (flagship only) -->
+        <ButtonWidget Id="BallistaPlayerButton" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="44" SuggestedHeight="24" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="174" MarginTop="20" Brush="OrderOfBattle.Formation.HeroSlot" Command.Click="ExecuteAcceptPlayerOperator" IsVisible="@ShowPlayerOperatorField" GamepadNavigationIndex="5">
+          <Children>
+            <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" Text="@PlayerOperatorLabel" Brush="Naval.OrderOfBattle.ShipInfo.Text" Brush.FontSize="14"/>
+          </Children>
+        </ButtonWidget>
+
+        <!-- Cancel Selection -->
+        <ButtonWidget Id="BallistaCancelButton" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="18" SuggestedHeight="18" HorizontalAlignment="Left" VerticalAlignment="Top" MarginLeft="222" MarginTop="22" Brush="OrderOfBattle.CaptainSlot.Frame" Command.Click="ExecuteCancelBallistaOperatorSelection" IsVisible="@IsAcceptingBallistaOperator" GamepadNavigationIndex="6">
+          <Children>
+            <TextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" Text="@CancelOperatorLabel" Brush="Naval.OrderOfBattle.ShipInfo.Text" Brush.FontSize="12"/>
+          </Children>
+        </ButtonWidget>
 
         <!--Ship Name -->
         <Widget DoNotAcceptEvents="true" DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="CoverChildren" SuggestedWidth="115" HorizontalAlignment="Left" VerticalAlignment="Center" MarginBottom="75" MarginLeft="175" IsVisible="@HasShip" >

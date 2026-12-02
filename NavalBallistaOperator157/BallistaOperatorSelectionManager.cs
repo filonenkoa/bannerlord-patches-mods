@@ -239,23 +239,6 @@ namespace NavalBallistaOperator157
             BeginSelection(formation);
         }
 
-        internal static void ClearAssignment(NavalBallistaFormationItemVM formation)
-        {
-            if (Screen == null || formation == null || !IsAssignableFormation(formation))
-            {
-                return;
-            }
-
-            if (TryGetShipKey(formation, out int key, out _))
-            {
-                ManualAssignments.Remove(key);
-                AutoAssignments.Remove(key);
-                NoOperatorShips.Add(key);
-            }
-
-            ApplyOperatorState(Screen);
-        }
-
         internal static void ResolveAutoSelection(NavalOrderOfBattleVM screen)
         {
             BeginScreen(screen);
@@ -328,7 +311,8 @@ namespace NavalBallistaOperator157
             {
                 if (formation is NavalBallistaFormationItemVM ballistaFormation)
                 {
-                    ballistaFormation.SetAcceptingBallistaOperator(IsSelecting && ActiveFormation == ballistaFormation);
+                    ballistaFormation.SetAcceptingBallistaOperator(
+                        IsSelecting && ActiveFormation == ballistaFormation && IsAssignableFormation(ballistaFormation));
                     ballistaFormation.RefreshBallistaState();
                 }
             }
@@ -370,12 +354,6 @@ namespace NavalBallistaOperator157
 
                 heroVm.IsSelected = true;
             }
-        }
-
-        internal static void HighlightFreeCandidates()
-        {
-            OriginalSelection.Clear();
-            ApplyHighlights();
         }
 
         internal static void CancelOnEscapeIfActive()

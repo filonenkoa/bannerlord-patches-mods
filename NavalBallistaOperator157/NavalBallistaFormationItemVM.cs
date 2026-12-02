@@ -185,10 +185,19 @@ namespace NavalBallistaOperator157
         public string CancelOperatorLabel => "X";
 
         [DataSourceProperty]
+        public bool IsBallistaOperatorBadgeVisible => BallistaOperatorSelectionManager.IsAssignableFormation(this);
+
+        [DataSourceProperty]
         public bool IsBallistaOperatorBadgeEnabled => HasBallista && (HasBallistaOperator || IsAcceptingBallistaOperator);
 
         [DataSourceProperty]
-        public bool IsBallistaOperatorBadgeInteractionEnabled => HasBallista;
+        public bool IsBallistaOperatorBadgeInteractionEnabled
+        {
+            get
+            {
+                return BallistaOperatorSelectionManager.IsAssignableFormation(this);
+            }
+        }
 
         public override void RefreshValues()
         {
@@ -200,20 +209,18 @@ namespace NavalBallistaOperator157
         {
             try
             {
+                if (!BallistaOperatorSelectionManager.IsAssignableFormation(this))
+                {
+                    return;
+                }
+
                 if (BallistaOperatorSelectionManager.IsSelecting)
                 {
                     BallistaOperatorSelectionManager.CancelSelection();
                     return;
                 }
 
-                if (HasBallistaOperator)
-                {
-                    BallistaOperatorSelectionManager.ClearAndBegin(this);
-                }
-                else
-                {
-                    BallistaOperatorSelectionManager.BeginSelection(this);
-                }
+                BallistaOperatorSelectionManager.BeginSelection(this);
             }
             catch (Exception ex)
             {
@@ -298,6 +305,7 @@ namespace NavalBallistaOperator157
             OnPropertyChangedWithValue(IsCompanionBallistaOperator, "IsCompanionBallistaOperator");
             OnPropertyChangedWithValue(BallistaOperatorImageIdentifier, "BallistaOperatorImageIdentifier");
             OnPropertyChangedWithValue(BallistaOperatorLabel, "BallistaOperatorLabel");
+            OnPropertyChangedWithValue(IsBallistaOperatorBadgeVisible, "IsBallistaOperatorBadgeVisible");
             OnPropertyChangedWithValue(IsBallistaOperatorBadgeEnabled, "IsBallistaOperatorBadgeEnabled");
             OnPropertyChangedWithValue(IsBallistaOperatorBadgeInteractionEnabled, "IsBallistaOperatorBadgeInteractionEnabled");
             OnPropertyChangedWithValue(AssignBallistaOperatorHint, "AssignBallistaOperatorHint");
@@ -332,6 +340,11 @@ namespace NavalBallistaOperator157
                     list.Add(new TooltipProperty("Operator", troop?.Name?.ToString() ?? "Unknown", 0, false, TooltipProperty.TooltipPropertyFlags.None, null));
                     AddSkillRows(list, troop?.HeroObject);
                 }
+            }
+            else if (BallistaOperatorSelectionManager.IsNoOperatorShip(this))
+            {
+                list.Add(new TooltipProperty("Operator", "No operator for this battle", 0, false, TooltipProperty.TooltipPropertyFlags.None, null));
+                list.Add(new TooltipProperty("Vanilla crew", "The slot was explicitly cleared, so the vanilla crew mans the ballista.", 0, false, TooltipProperty.TooltipPropertyFlags.None, null));
             }
             else
             {
