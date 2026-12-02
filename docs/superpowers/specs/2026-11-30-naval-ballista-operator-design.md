@@ -77,19 +77,21 @@ only to rank candidates for automatic selection.
   the flagship.
 - Drag a highlighted companion onto the badge, or click a highlighted
   companion, to assign them. Clicking the Player field assigns the player.
-- Clicking an assigned badge clears the assignment and enters selection mode.
-  If the player then cancels, the ship keeps an explicit **no-operator** state
-  for this battle: the slot stays empty and the vanilla crew mans the ballista.
-  Selecting a new operator clears that state. The no-operator state is not
-  persisted.
-- Escape or clicking elsewhere cancels selection mode. If the badge was cleared
-  before entering selection mode, the no-operator state remains for this
+- Clicking an assigned badge enters selection mode **without clearing** the
+  current assignment. Cancelling selection leaves that assignment unchanged.
+- A small clear control on an assigned badge is the explicit **no-operator**
+  action: it clears the assignment and enters selection mode with an empty slot.
+  If the player then cancels, the ship keeps the no-operator state for this
+  battle: the slot stays empty and the vanilla crew mans the ballista. Selecting
+  a new operator clears that state. The no-operator state is not persisted.
+- Escape or clicking elsewhere cancels selection mode. If the badge was explicitly
+  cleared before entering selection mode, the no-operator state remains for this
   battle; otherwise the existing assignment is unchanged.
 - Captains of other ships are not eligible. The player must return them to the
   pool first. This is the user's chosen rule for the first version.
-- The selected companion is greyed out in the pool with a tooltip such as
-  "Assigned as ballista operator" so they cannot also be assigned as a captain.
-  Clearing the operator re-enables them.
+- The selected companion is removed from the free pool and cannot also be
+  assigned as a captain. Clearing the operator releases them back to the pool;
+  selecting another operator replaces the previous one.
 - The hero tooltip in the naval deployment screen gains an Engineering row next
   to the existing Mariner / Boatswain / Shipmaster rows.
 - The badge tooltip lists the top three free candidates by Engineering +

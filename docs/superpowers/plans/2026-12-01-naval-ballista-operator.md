@@ -380,13 +380,15 @@ Data-source properties (all `[DataSourceProperty]`):
 
 Commands (public methods):
 
-- `ExecuteBallistaOperatorBadgeClick()` — if selecting, cancel; if assigned,
-  clear + begin selection; else begin selection.
+- `ExecuteBallistaOperatorBadgeClick()` - if selecting, cancel; otherwise begin
+  selection without clearing the current assignment.
 - `ExecuteBeginBallistaOperatorSelection()`
-- `ExecuteAcceptBallistaOperator()` — assign manager's dragged/selected hero.
-- `ExecuteAcceptPlayerOperator()` — assign player on flagship.
-- `ExecuteClearBallistaOperator()`
-- `ExecuteCancelBallistaOperatorSelection()`
+- `ExecuteAcceptBallistaOperator()` - assign manager's dragged/selected hero.
+- `ExecuteAcceptPlayerOperator()` - assign player on flagship.
+- `ExecuteClearBallistaOperator()` - explicit no-operator action; clear and begin
+  empty-slot selection.
+- `ExecuteCancelBallistaOperatorSelection()` - cancel; preserves an existing
+  assignment, or keeps a preceding explicit clear if one was used.
 
 `RefreshBallistaState()` raises `OnPropertyChangedWithValue` for every property
 above so GauntletUI re-renders when `Ship` changes or the manager changes state.
