@@ -35,6 +35,13 @@ while ((Get-Date) -lt $deadline) {
             Copy-Item -Path (Join-Path $guiSrc '*') -Destination $guiDst -Recurse -Force -ErrorAction Stop
         }
 
+        $moduleDataSrc = Join-Path $Src 'ModuleData'
+        if (Test-Path -LiteralPath $moduleDataSrc) {
+            $moduleDataDst = Join-Path $Dst 'ModuleData'
+            New-Item -ItemType Directory -Force -Path $moduleDataDst | Out-Null
+            Copy-Item -Path (Join-Path $moduleDataSrc '*') -Destination $moduleDataDst -Recurse -Force -ErrorAction Stop
+        }
+
         $srcHash = (Get-FileHash -LiteralPath $dllSrc -Algorithm SHA256).Hash
         $dstHash = (Get-FileHash -LiteralPath $dllDst -Algorithm SHA256).Hash
 

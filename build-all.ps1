@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$projects = @('CompanionRespec157', 'WarSailsCrashFix', 'NativeBattleGuard', 'SmithingEssentialsAllItems', 'CharacterRenamer157', 'NavalBallistaOperator157')
+$projects = @('CompanionRespec157', 'WarSailsCrashFix', 'NativeBattleGuard', 'SmithingEssentialsAllItems', 'CharacterRenamer157', 'NavalBallistaOperator157', 'ItemCultureTooltip157')
 
 foreach ($project in $projects) {
     Write-Host ""
