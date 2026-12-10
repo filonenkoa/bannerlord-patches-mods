@@ -266,25 +266,23 @@ namespace NavalBallistaOperator157
 
         internal static void ResolveForBattleStart()
         {
-            if (Screen == null)
-            {
-                return;
-            }
-
-            ValidateManualAssignments();
-            ClearAutoAssignments();
-            RefreshCandidateList(Screen);
-
-            var slots = BuildSlots(Screen, includeCurrentAssignments: true);
-            var freeCandidates = Candidates.Where(c => IsCandidateAvailable(c)).ToList();
-
-            BallistaOperatorResolver.Resolve(
-                slots,
-                freeCandidates,
-                key => GetCampaignBehavior()?.GetRememberedHero(key),
-                AssignAuto);
-
-            ApplyOperatorState(Screen);
+            // Battle start runs after the deployment screen has been torn down:
+            // NavalOrderOfBattleVM.OnFinalize clears AllFormations/_allHeroes/_allShips
+            // and disables the VM before DefaultNavalMissionAgentSpawnLogic.OnDeploymentFinished
+            // fires. Re-validating or re-resolving against that VM here dropped every
+            // manual assignment ("no selectable ballista formation") and wiped auto
+            // state, which made the whole battle-start path a no-op: vanilla put the
+            // player back at the helm and the ballista kept the deployment-time pilot.
+            //
+            // The manual + auto state resolved while the screen was alive is the
+            // authoritative per-battle choice (auto is rebuilt on every RefreshAll).
+            // ApplyAssignments re-checks every assignment against live mission state
+            // (ship exists, ballista present, not sinking, valid origin, not a captain
+            // of another ship) and skips anything invalid, so no screen validation is
+            // needed here.
+            var snapshot = GetAssignmentsSnapshot();
+            Log.Write("Battle start: applying " + snapshot.Count + " assignment(s) (manual="
+                + ManualAssignments.Count + ", auto=" + AutoAssignments.Count + ").");
         }
 
         internal static void ApplyOperatorState(NavalOrderOfBattleVM screen)
