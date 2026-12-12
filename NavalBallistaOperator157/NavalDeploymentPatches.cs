@@ -149,12 +149,6 @@ namespace NavalBallistaOperator157
         {
             try
             {
-                var formation = ship.Formation;
-                if (formation != null)
-                {
-                    formation.SetControlledByAI(true, false);
-                }
-
                 var player = Agent.Main;
                 if (player == null)
                 {
@@ -162,12 +156,42 @@ namespace NavalBallistaOperator157
                     return;
                 }
 
-                AssignToBallista(ship, player);
-                Log.Write("Player operator placed on flagship ballista: shipKey=" + campaignKey(ship));
+                // Place first: the player agent has no HumanAIComponent, so the
+                // AI detachment path must not be used. Formation AI control is a
+                // separate concern and must not block the placement itself.
+                bool placed = AssignToBallista(ship, player);
+                SetFormationAiControl(ship);
+                if (placed)
+                {
+                    Log.Write("Player operator placed on flagship ballista: shipKey=" + campaignKey(ship));
+                }
+                else
+                {
+                    Log.Write("Player operator placement skipped for shipKey=" + campaignKey(ship));
+                }
             }
             catch (Exception ex)
             {
-                Log.Write("Player assignment failed: " + ex.Message);
+                Log.Write("Player assignment failed: " + ex);
+            }
+        }
+
+        private static void SetFormationAiControl(MissionShip ship)
+        {
+            var formation = ship?.Formation;
+            if (formation == null || formation.IsAIControlled)
+            {
+                return;
+            }
+
+            try
+            {
+                // The ship must keep sailing while the player mans the ballista.
+                formation.SetControlledByAI(true, false);
+            }
+            catch (Exception ex)
+            {
+                Log.Write("Player assignment: formation AI control failed: " + ex);
             }
         }
 
@@ -212,8 +236,15 @@ namespace NavalBallistaOperator157
                     }
                 }
 
-                AssignToBallista(ship, agent);
-                Log.Write("Companion operator placed on ballista: hero=" + assignment.HeroId + ", shipKey=" + assignment.ShipKey);
+                bool placed = AssignToBallista(ship, agent);
+                if (placed)
+                {
+                    Log.Write("Companion operator placed on ballista: hero=" + assignment.HeroId + ", shipKey=" + assignment.ShipKey);
+                }
+                else
+                {
+                    Log.Write("Companion operator placement skipped: hero=" + assignment.HeroId + ", shipKey=" + assignment.ShipKey);
+                }
             }
             catch (Exception ex)
             {
@@ -221,26 +252,48 @@ namespace NavalBallistaOperator157
             }
         }
 
-        private static void AssignToBallista(MissionShip ship, Agent agent)
+        private static bool AssignToBallista(MissionShip ship, Agent agent)
         {
             var weapon = ship.ShipSiegeWeapon;
             if (weapon == null || agent == null)
             {
-                return;
+                return false;
             }
+
+            var pilotPoint = weapon.PilotStandingPoint;
+            if (pilotPoint == null || weapon.PilotStandingPointSlotIndex < 0)
+            {
+                Log.Write("Ballista pilot standing point missing for shipKey=" + campaignKey(ship));
+                return false;
+            }
+
+            // Main/player agents have no HumanAIComponent in 1.5.7. Calling
+            // UsableMachine.AddAgentAtSlotIndex for them goes through
+            // AIMoveToGameObjectEnable -> HumanAIComponent.MoveToUsableGameObject
+            // and throws a NullReferenceException, so the player must be attached
+            // directly, exactly like vanilla attaches a captain to the helm.
+            bool directUse = agent == Agent.Main || agent.IsPlayerControlled || agent.HumanAIComponent == null;
 
             if (weapon.PilotAgent == agent)
             {
-                return;
+                if (directUse)
+                {
+                    // Vanilla may have teleported the player to the player spawn
+                    // after our placement; re-run the spawn positioning so the
+                    // player is physically at the ballista, not at the helm.
+                    weapon.OnPilotAssignedDuringSpawn();
+                }
+
+                return true;
             }
 
             var flags = Agent.StopUsingGameObjectFlags.AutoAttachAfterStoppingUsingGameObject
                 | Agent.StopUsingGameObjectFlags.DoNotWieldWeaponAfterStoppingUsingGameObject;
 
-            if (weapon.PilotStandingPoint == null || weapon.PilotStandingPointSlotIndex < 0)
+            if (directUse && agent.IsUsingGameObject)
             {
-                Log.Write("Ballista pilot standing point missing for shipKey=" + campaignKey(ship));
-                return;
+                // The player may currently be attached to the helm.
+                agent.StopUsingGameObject(true, flags);
             }
 
             if (weapon.PilotAgent != null)
@@ -248,12 +301,26 @@ namespace NavalBallistaOperator157
                 weapon.PilotAgent.StopUsingGameObject(true, flags);
             }
 
-            if (weapon.PilotStandingPoint.MovingAgent != null && weapon.PilotStandingPoint.MovingAgent != agent)
+            if (pilotPoint.MovingAgent != null && pilotPoint.MovingAgent != agent)
             {
-                weapon.PilotStandingPoint.MovingAgent.StopUsingGameObject(true, flags);
+                pilotPoint.MovingAgent.StopUsingGameObject(true, flags);
+            }
+
+            if (directUse)
+            {
+                agent.UseGameObject(pilotPoint, -1);
+                if (weapon.PilotAgent == agent)
+                {
+                    weapon.OnPilotAssignedDuringSpawn();
+                    return true;
+                }
+
+                Log.Write("Player direct ballista attach did not take effect for shipKey=" + campaignKey(ship));
+                return false;
             }
 
             weapon.AddAgentAtSlotIndex(agent, weapon.PilotStandingPointSlotIndex);
+            return true;
         }
 
         private static void ReassertPlayerOperators()
@@ -270,9 +337,6 @@ namespace NavalBallistaOperator157
                 return;
             }
 
-            var flags = Agent.StopUsingGameObjectFlags.AutoAttachAfterStoppingUsingGameObject
-                | Agent.StopUsingGameObjectFlags.DoNotWieldWeaponAfterStoppingUsingGameObject;
-
             foreach (var assignment in BallistaOperatorSelectionManager.GetAssignmentsSnapshot())
             {
                 if (assignment == null || !assignment.IsPlayer)
@@ -286,25 +350,16 @@ namespace NavalBallistaOperator157
                     continue;
                 }
 
-                var formation = ship.Formation;
-                if (formation != null)
-                {
-                    formation.SetControlledByAI(true, false);
-                }
-
                 var player = Agent.Main;
                 if (player == null)
                 {
                     continue;
                 }
 
-                var helm = ship.ShipControllerMachine;
-                if (helm != null && helm.PilotAgent == player)
-                {
-                    player.StopUsingGameObject(true, flags);
-                }
-
+                // AssignToBallista detaches the player from the helm (or any other
+                // machine) and repositions them on the ballista.
                 AssignToBallista(ship, player);
+                SetFormationAiControl(ship);
             }
         }
 
