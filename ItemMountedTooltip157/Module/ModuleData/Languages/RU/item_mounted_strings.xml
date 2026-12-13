@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<base xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" type="string">
+  <tags>
+    <tag language="Русский" />
+  </tags>
+  <strings>
+    <string id="mounted157Label" text="Верхом:" />
+    <string id="mounted157Yes" text="можно" />
+    <string id="mounted157No" text="нельзя" />
+    <string id="mounted157FootOnly" text="только пешком" />
+    <string id="mounted157MountedOnly" text="только верхом" />
+    <string id="mounted157NoShield" text="нужна свободная левая рука" />
+    <string id="mounted157ReasonPike" text="пика" />
+    <string id="mounted157ReasonBracing" text="упор" />
+    <string id="mounted157ReasonLongBow" text="длинный лук" />
+    <string id="mounted157ReasonThrownPolearm" text="метательное копьё" />
+    <string id="mounted157ReasonCouch" text="таранный удар" />
+    <string id="mounted157ReasonDagger" text="кинжал" />
+  </strings>
+</base>

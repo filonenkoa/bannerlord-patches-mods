@@ -15,6 +15,7 @@ All projects are singleplayer-only. You can install any subset, but
 | [`CharacterRenamer157`](CharacterRenamer157) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony` | Adds a Rename button to the Character Developer screen (the "Character [C]" menu) for every character shown there - the main hero, clan members and companions. |
 | [`NavalBallistaOperator157`](NavalBallistaOperator157) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony`, War Sails / NavalDLC 1.3.7 | Adds a ballista operator slot to every ship with a ballista on the naval deployment screen, remembers the previous companion operator, and lets the player start on the flagship ballista. Accuracy, reload, ammo and damage formulas are untouched. |
 | [`ItemCultureTooltip157`](ItemCultureTooltip157) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony` | Shows the culture of weapons, armor, horses and horse harnesses in inventory, trade and Retinues equipment tooltips. Read-only; does not change item stats or Retinues behaviour. |
+| [`ItemMountedTooltip157`](ItemMountedTooltip157) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony` | Shows whether a weapon can be used mounted in inventory, trade, equipment and Retinues tooltips, with the reason (pike, long bow, bracing, etc.). Read-only; uses the engine's own usage-set flags. |
 | [`SmithingEssentialsAllItems`](SmithingEssentialsAllItems) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony`, `SmithingEssentials` v3.4.0 | Removes Smithing Essentials' 100-damage and `blunt` filters so ordinary bows, crossbows, arrows and bolts from every mod (including RBM quivers/arrows) appear in the smelter and research/crafting catalogue. |
 
 Each module has its own README with hotkeys, exact install steps, limitations and build instructions.
@@ -36,6 +37,10 @@ overrides the same prefab.
 
 For `ItemCultureTooltip157`, install and enable `Bannerlord.Harmony` first, then enable
 `ItemCultureTooltip157` after it.
+
+For `ItemMountedTooltip157`, install and enable `Bannerlord.Harmony` first, then enable
+`ItemMountedTooltip157` after it. It is independent from `ItemCultureTooltip157`; both can be enabled
+together.
 
 For `SmithingEssentialsAllItems`, install and enable `SmithingEssentials` v3.4.0 and
 `Bannerlord.Harmony` first, then enable `SmithingEssentialsAllItems` after them.
@@ -68,8 +73,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\SmithingEssentialsAllItems
 powershell -NoProfile -ExecutionPolicy Bypass -File .\CharacterRenamer157\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\NavalBallistaOperator157\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\ItemCultureTooltip157\build.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\ItemMountedTooltip157\build.ps1
 
-# or all seven, with a custom game path
+# or all eight, with a custom game path
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 `
   -BannerlordDir 'D:\SteamLibrary\steamapps\common\Mount & Blade II Bannerlord'
 ```

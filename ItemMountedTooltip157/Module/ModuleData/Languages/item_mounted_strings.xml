@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<base xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" type="string">
+  <tags>
+    <tag language="English" />
+  </tags>
+  <strings>
+    <string id="mounted157Label" text="Mounted:" />
+    <string id="mounted157Yes" text="yes" />
+    <string id="mounted157No" text="no" />
+    <string id="mounted157FootOnly" text="on foot only" />
+    <string id="mounted157MountedOnly" text="mounted only" />
+    <string id="mounted157NoShield" text="requires a free left hand" />
+    <string id="mounted157ReasonPike" text="pike" />
+    <string id="mounted157ReasonBracing" text="bracing" />
+    <string id="mounted157ReasonLongBow" text="long bow" />
+    <string id="mounted157ReasonThrownPolearm" text="thrown polearm" />
+    <string id="mounted157ReasonCouch" text="couched lance" />
+    <string id="mounted157ReasonDagger" text="dagger" />
+  </strings>
+</base>

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>ItemMountedTooltip157.LogicTests</AssemblyName>
+    <RootNamespace>ItemMountedTooltip157</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\MountedUsageInfo.cs" />
+    <Compile Include="..\..\MountedUsageEvaluator.cs" />
+    <Compile Include="..\..\MountedTooltipComposer.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+</Project>
