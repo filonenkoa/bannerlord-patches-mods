@@ -21,8 +21,8 @@ Examples:
 |---|---|
 | `yes` / `можно` | Usable from horseback. |
 | `yes (requires a free left hand)` / `можно (нужна свободная левая рука)` | Usable mounted, but a shield cannot be held at the same time. |
-| `no — pike (on foot only, requires a free left hand)` / `нельзя — пика (только пешком, нужна свободная левая рука)` | Foot-only weapon; the reason comes from its usage set. |
-| `mounted only (couched lance)` / `только верхом (таранный удар)` | No foot usage at all. |
+| `no — pike (on foot only, requires a free left hand)` / `нельзя — пика (только пешком, нужна свободная левая рука)` | Foot-only item; the reason comes from its usage set. |
+| `mounted only (couched lance)` / `только верхом (таранный удар)` | No foot usage at all. No vanilla+RBM item is currently in this state; the row appears when every usage set of the item requires a mount. |
 
 ## How it decides
 
@@ -33,12 +33,17 @@ then checks `RequiresMount`, `RequiresNoMount` and `RequiresNoShield`.
 This is the same data the engine uses to filter weapons for mounted agents, so
 modded items are handled automatically. No item names or IDs are hardcoded.
 
-In a vanilla + RBM setup this means:
+In a vanilla + RBM setup:
 
-- regular bows, crossbows, one-handed and most two-handed weapons: mounted;
-- long bows, pikes, bracing polearms, thrown polearms and held-back daggers:
-  foot-only;
-- couched lances: mounted-only;
+- an item is foot-only only when every one of its usage sets is foot-only.
+  Long bows and pikes are the common case: the `Pike` template grants only
+  `polearm_pike` and `polearm_bracing`, both foot-only.
+- an item is mounted-only only when every usage set requires a mount. The only
+  mounted-only usage set in the game is `polearm_couch`, and crafted lances also
+  receive mounted or foot usages, so no vanilla+RBM lance currently shows this.
+- if a template grants at least one mounted usage, the item shows `yes` even if
+  another of its usage sets is foot-only. RBM lances and held-back daggers are
+  examples: their foot-only usage sets do not make the whole item foot-only.
 - RBM's Heavy Menavlion and Light Menavlion use the `Pike` template and are
   therefore foot-only.
 

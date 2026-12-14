@@ -40,6 +40,10 @@ namespace ItemMountedTooltip157
             var mountedUsable = new List<ItemUsageInfo>();
             bool footUsable = false;
 
+            // A usage set with both RequiresMount and RequiresNoMount would be
+            // contradictory; vanilla and RBM never produce one. Such a set is
+            // treated as neither mounted-usable nor foot-usable, so an item
+            // with only such sets is reported FootOnly. This is defensive only.
             foreach (ItemUsageInfo usage in list)
             {
                 if (!usage.RequiresNoMount)

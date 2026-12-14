@@ -71,7 +71,7 @@ namespace ItemMountedTooltip157
 
                 if (string.IsNullOrEmpty(comparedValue))
                 {
-                    Add(__instance.ComparedItemProperties, " ", " ");
+                    Add(__instance.ComparedItemProperties, " ", "");
                 }
                 else
                 {
