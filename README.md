@@ -17,6 +17,7 @@ All projects are singleplayer-only. You can install any subset, but
 | [`ItemCultureTooltip157`](ItemCultureTooltip157) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony` | Shows the culture of weapons, armor, horses and horse harnesses in inventory, trade and Retinues equipment tooltips. Read-only; does not change item stats or Retinues behaviour. |
 | [`ItemMountedTooltip157`](ItemMountedTooltip157) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony` | Shows whether a weapon can be used mounted in inventory, trade, equipment and Retinues tooltips, with the reason (pike, long bow, bracing, etc.). Read-only; uses the engine's own usage-set flags. |
 | [`ReleaseAllPrisoners157`](ReleaseAllPrisoners157) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony` | Adds a Release all button to the normal party screen that frees every prisoner in the main party: heroes by choice with +4 relation, regular troops including wounded, one batch release event. |
+| [`RBMLedgerSaveFix157`](RBMLedgerSaveFix157) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony`, `RBM` v4.8.2 | Caps RBM Campaign's packed finance and settlement history strings below Bannerlord's per-string save limit, replacing the oldest day columns with `-` so large ledgers do not make saves unloadable. Gameplay values are untouched. |
 | [`SmithingEssentialsAllItems`](SmithingEssentialsAllItems) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony`, `SmithingEssentials` v3.4.0 | Removes Smithing Essentials' 100-damage and `blunt` filters so ordinary bows, crossbows, arrows and bolts from every mod (including RBM quivers/arrows) appear in the smelter and research/crafting catalogue. |
 
 Each module has its own README with hotkeys, exact install steps, limitations and build instructions.
@@ -46,6 +47,10 @@ together.
 For `ReleaseAllPrisoners157`, install and enable `Bannerlord.Harmony` first, then enable
 `ReleaseAllPrisoners157` after it. The button appears only in the normal party screen.
 
+For `RBMLedgerSaveFix157`, install and enable `Bannerlord.Harmony` and `RBM` v4.8.2 first, then enable
+`RBMLedgerSaveFix157` after them. It prevents new saves from exceeding the save string limit; saves
+already containing an oversized RBM history entry still need a separate repair.
+
 For `SmithingEssentialsAllItems`, install and enable `SmithingEssentials` v3.4.0 and
 `Bannerlord.Harmony` first, then enable `SmithingEssentialsAllItems` after them.
 
@@ -59,6 +64,9 @@ For `SmithingEssentialsAllItems`, install and enable `SmithingEssentials` v3.4.0
 - `SmithingEssentialsAllItems` targets **Smithing Essentials v3.4.0**. A future Smithing Essentials
   version that renames or removes `Bowyer.IsEligible(ItemObject)` will make the patch log a failure
   instead of applying.
+- `RBMLedgerSaveFix157` targets **RBM Campaign v4.8.2** (`RBMCampaign.dll`, method
+  `RBMTownLedger.AppendStr`). A different RBM Campaign version that renames or removes that method
+  will make the patch log a failure instead of applying.
 - Singleplayer only. Do not enable these in multiplayer.
 
 ## Build
@@ -79,8 +87,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\NavalBallistaOperator157\b
 powershell -NoProfile -ExecutionPolicy Bypass -File .\ItemCultureTooltip157\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\ItemMountedTooltip157\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\ReleaseAllPrisoners157\build.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\RBMLedgerSaveFix157\build.ps1
 
-# or all nine, with a custom game path
+# or all ten, with a custom game path
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 `
   -BannerlordDir 'D:\SteamLibrary\steamapps\common\Mount & Blade II Bannerlord'
 ```
@@ -114,9 +123,10 @@ NavalBallistaOperator157\  Naval ballista operator slot, persistence + mission h
 ItemCultureTooltip157\   Item culture line in inventory, trade and Retinues tooltips
 ItemMountedTooltip157\   Mounted usability line in inventory, trade, equipment and Retinues tooltips
 ReleaseAllPrisoners157\  Release all button in the normal party screen
+RBMLedgerSaveFix157\     Caps RBM Campaign's packed history strings below the save entry limit
 tests\                   eligibility tests and a manual integration harness
 tools\install-module.ps1 local install helper with SHA-256 verification
-build-all.ps1            builds all nine projects
+build-all.ps1            builds all ten projects
 ```
 
 Compiled output (`bin\`, `obj\`, `dist\`) and runtime logs are ignored by git and are not committed.
