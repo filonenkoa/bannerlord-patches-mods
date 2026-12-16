@@ -1,0 +1,117 @@
+# Release All Prisoners (v1.5.7 Compatible)
+
+Adds a **Release all** button to the normal party screen of **Mount & Blade II:
+Bannerlord 1.5.7**. One click releases every prisoner in the main party instead
+of opening each hero's conversation and choosing "I have decided to free you."
+
+## Requirements
+
+- Mount & Blade II: Bannerlord **1.5.7**
+- `Bannerlord.Harmony`
+- Singleplayer only
+
+## Install
+
+1. Build the module (see below) or use a pre-built zip.
+2. Copy `dist\Modules\ReleaseAllPrisoners157` into `<game>\Modules\`, or install
+   the zip with Vortex.
+3. Enable `Bannerlord.Harmony` first and enable `ReleaseAllPrisoners157` after
+   it in the launcher mod order.
+4. Deploy and start the campaign.
+
+No new module ID replaces or depends on another mod from this repository. It
+does not touch `SmithingEssentials.dll` or any existing module's hotkeys.
+
+## Usage
+
+Open the normal party screen. A **Release all** button appears on the right side
+of the **Prisoners** header of your party. Click it:
+
+- every hero prisoner is released with the vanilla `ReleasedByChoice` action and
+  gains **+4 relation** with the player, exactly like the party-screen "let go"
+  conversation;
+- every regular prisoner stack is removed, **including wounded prisoners**;
+- `OnPrisonerReleased` is raised once for the full released roster, like the
+  vanilla party-screen Done handler.
+
+The button is greyed out when your party has no prisoners. Releases apply
+immediately: closing the screen with Done, Cancel or Reset afterwards does not
+restore released prisoners.
+
+## What it deliberately does not do
+
+- It does not use the "lord freed" conversation reward. `TraitLevelingHelper.OnLordFreed`
+  is **not** called, so releasing a lord this way does not grant the Calculating
+  trait XP that the post-battle "you are free to go" conversation grants.
+- It does not change ransoms, prisoner recruitment, party limits, relation for
+  regular troops, or any other campaign rule.
+- It does not add a hotkey or change existing hotkeys.
+- It does not modify the UI prefab on disk; the button is injected into the
+  running screen at runtime.
+
+## Compatibility
+
+- Target game version: **1.5.7** only.
+- The button is injected only into the normal main-party screen
+  (`PartyScreenMode.Normal`) when the screen's right prisoner roster is the real
+  `PartyBase.MainParty.PrisonRoster`. Other party screens (loot, ransom, troop
+  management, prisoner management, quest troop management) are left untouched.
+- The module patches `GauntletLayer.OnActivate`, `OnDeactivate` and
+  `OnResourceRefreshEnd` and looks for the `MainPartyPrisonersToggleWidget`. If a
+  future UI restructure removes that widget, the button is not added and the log
+  explains why; the party screen itself keeps working.
+
+## Localization
+
+- English (default fallback)
+- Russian
+
+The game uses the matching language file automatically. Other languages fall
+back to English.
+
+## Build
+
+Requirements: Windows x64, .NET SDK 8+, Bannerlord 1.5.7 installed.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\ReleaseAllPrisoners157\build.ps1
+```
+
+The game path defaults to `G:\Games\Mount & Blade II Bannerlord`; override it
+with `-BannerlordDir`.
+
+The build produces:
+
+- `dist\Modules\ReleaseAllPrisoners157` - ready-to-copy module folder
+- `dist\Release All Prisoners (v1.5.7 Compatible)-<version>.zip` - Vortex archive
+- the DLL SHA-256 in the build output
+
+## Tests
+
+The release rules live in `PrisonerReleaseCoordinator` and are covered by a
+dependency-free logic test harness:
+
+```powershell
+dotnet run --project .\ReleaseAllPrisoners157\tests\ReleaseAllPrisoners157.LogicTests\ReleaseAllPrisoners157.LogicTests.csproj -c Release
+```
+
+Tests cover hero release with the +4 bonus, regular troop removal including
+wounded counts, the empty-roster no-op, the single batch event, zero-count
+entries, and the main-party-normal-screen gate.
+
+## Log
+
+Runtime diagnostics are written to:
+
+```
+Modules\ReleaseAllPrisoners157\bin\Win64_Shipping_Client\ReleaseAllPrisoners157.log
+```
+
+A successful injection logs `injected the Release All button into the party
+screen prisoner header.` A failed injection never breaks the screen; the log
+records the missing widget or field.
+
+## Uninstall
+
+Delete `Modules\ReleaseAllPrisoners157` and remove it from the launcher mod
+order. No campaign data is stored by this module.

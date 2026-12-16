@@ -16,6 +16,7 @@ All projects are singleplayer-only. You can install any subset, but
 | [`NavalBallistaOperator157`](NavalBallistaOperator157) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony`, War Sails / NavalDLC 1.3.7 | Adds a ballista operator slot to every ship with a ballista on the naval deployment screen, remembers the previous companion operator, and lets the player start on the flagship ballista. Accuracy, reload, ammo and damage formulas are untouched. |
 | [`ItemCultureTooltip157`](ItemCultureTooltip157) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony` | Shows the culture of weapons, armor, horses and horse harnesses in inventory, trade and Retinues equipment tooltips. Read-only; does not change item stats or Retinues behaviour. |
 | [`ItemMountedTooltip157`](ItemMountedTooltip157) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony` | Shows whether a weapon can be used mounted in inventory, trade, equipment and Retinues tooltips, with the reason (pike, long bow, bracing, etc.). Read-only; uses the engine's own usage-set flags. |
+| [`ReleaseAllPrisoners157`](ReleaseAllPrisoners157) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony` | Adds a Release all button to the normal party screen that frees every prisoner in the main party: heroes by choice with +4 relation, regular troops including wounded, one batch release event. |
 | [`SmithingEssentialsAllItems`](SmithingEssentialsAllItems) | Managed Harmony patch | Bannerlord 1.5.7, `Bannerlord.Harmony`, `SmithingEssentials` v3.4.0 | Removes Smithing Essentials' 100-damage and `blunt` filters so ordinary bows, crossbows, arrows and bolts from every mod (including RBM quivers/arrows) appear in the smelter and research/crafting catalogue. |
 
 Each module has its own README with hotkeys, exact install steps, limitations and build instructions.
@@ -41,6 +42,9 @@ For `ItemCultureTooltip157`, install and enable `Bannerlord.Harmony` first, then
 For `ItemMountedTooltip157`, install and enable `Bannerlord.Harmony` first, then enable
 `ItemMountedTooltip157` after it. It is independent from `ItemCultureTooltip157`; both can be enabled
 together.
+
+For `ReleaseAllPrisoners157`, install and enable `Bannerlord.Harmony` first, then enable
+`ReleaseAllPrisoners157` after it. The button appears only in the normal party screen.
 
 For `SmithingEssentialsAllItems`, install and enable `SmithingEssentials` v3.4.0 and
 `Bannerlord.Harmony` first, then enable `SmithingEssentialsAllItems` after them.
@@ -74,8 +78,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\CharacterRenamer157\build.
 powershell -NoProfile -ExecutionPolicy Bypass -File .\NavalBallistaOperator157\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\ItemCultureTooltip157\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\ItemMountedTooltip157\build.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\ReleaseAllPrisoners157\build.ps1
 
-# or all eight, with a custom game path
+# or all nine, with a custom game path
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build-all.ps1 `
   -BannerlordDir 'D:\SteamLibrary\steamapps\common\Mount & Blade II Bannerlord'
 ```
@@ -107,9 +112,11 @@ SmithingEssentialsAllItems\  Harmony patch for Smithing Essentials 3.4.0
 CharacterRenamer157\   Runtime-injected Rename button in the Character Developer screen (the "Character [C]" menu)
 NavalBallistaOperator157\  Naval ballista operator slot, persistence + mission hooks
 ItemCultureTooltip157\   Item culture line in inventory, trade and Retinues tooltips
+ItemMountedTooltip157\   Mounted usability line in inventory, trade, equipment and Retinues tooltips
+ReleaseAllPrisoners157\  Release all button in the normal party screen
 tests\                   eligibility tests and a manual integration harness
 tools\install-module.ps1 local install helper with SHA-256 verification
-build-all.ps1            builds all seven projects
+build-all.ps1            builds all nine projects
 ```
 
 Compiled output (`bin\`, `obj\`, `dist\`) and runtime logs are ignored by git and are not committed.

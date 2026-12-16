@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>ReleaseAllPrisoners157.LogicTests</AssemblyName>
+    <RootNamespace>ReleaseAllPrisoners157</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\PrisonerReleaseEntry.cs" />
+    <Compile Include="..\..\PrisonerReleaseCoordinator.cs" />
+    <Compile Include="..\..\PrisonerReleaseGate.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+</Project>

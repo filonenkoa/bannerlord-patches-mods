@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<base xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" type="string">
+  <tags>
+    <tag language="English" />
+  </tags>
+  <strings>
+    <string id="releaseall157Button" text="Release all" />
+    <string id="releaseall157Done" text="Prisoners released: {COUNT}." />
+    <string id="releaseall157None" text="There are no prisoners in your party." />
+    <string id="releaseall157WrongScreen" text="Release All is only available in the main party screen." />
+    <string id="releaseall157Error" text="Could not release prisoners: {MESSAGE}" />
+  </strings>
+</base>
