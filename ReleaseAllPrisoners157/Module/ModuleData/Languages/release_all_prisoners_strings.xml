@@ -5,9 +5,9 @@
   </tags>
   <strings>
     <string id="releaseall157Button" text="Release all" />
-    <string id="releaseall157Done" text="Prisoners released: {COUNT}." />
-    <string id="releaseall157None" text="There are no prisoners in your party." />
+    <string id="releaseall157Done" text="Named prisoners released: {COUNT}." />
+    <string id="releaseall157None" text="There are no named prisoners in your party." />
     <string id="releaseall157WrongScreen" text="Release All is only available in the main party screen." />
-    <string id="releaseall157Error" text="Could not release prisoners: {MESSAGE}" />
+    <string id="releaseall157Error" text="Could not release named prisoners: {MESSAGE}" />
   </strings>
 </base>

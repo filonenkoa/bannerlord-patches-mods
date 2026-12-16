@@ -5,9 +5,9 @@
   </tags>
   <strings>
     <string id="releaseall157Button" text="Отпустить всех" />
-    <string id="releaseall157Done" text="Отпущено пленников: {COUNT}." />
-    <string id="releaseall157None" text="В вашем отряде нет пленников." />
+    <string id="releaseall157Done" text="Отпущено именных пленников: {COUNT}." />
+    <string id="releaseall157None" text="В вашем отряде нет именных пленников." />
     <string id="releaseall157WrongScreen" text="Кнопка «Отпустить всех» доступна только на экране основного отряда." />
-    <string id="releaseall157Error" text="Не удалось отпустить пленников: {MESSAGE}" />
+    <string id="releaseall157Error" text="Не удалось отпустить именных пленников: {MESSAGE}" />
   </strings>
 </base>

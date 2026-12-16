@@ -8,12 +8,11 @@ namespace ReleaseAllPrisoners157
     internal sealed class PrisonerReleaseEntry<T>
         where T : class
     {
-        internal PrisonerReleaseEntry(T troop, bool isHero, int number, int woundedNumber)
+        internal PrisonerReleaseEntry(T troop, bool isHero, int number)
         {
             Troop = troop;
             IsHero = isHero;
             Number = number;
-            WoundedNumber = woundedNumber;
         }
 
         internal T Troop { get; }
@@ -21,7 +20,5 @@ namespace ReleaseAllPrisoners157
         internal bool IsHero { get; }
 
         internal int Number { get; }
-
-        internal int WoundedNumber { get; }
     }
 }

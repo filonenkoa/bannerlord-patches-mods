@@ -9,9 +9,10 @@ namespace ReleaseAllPrisoners157
     /// <summary>
     /// Release All Prisoners for Bannerlord 1.5.7.
     ///
-    /// Adds one button to the normal party screen that releases every prisoner
-    /// in the main party, using the same captivity and relation actions as the
-    /// vanilla party-screen "let go" conversation. The vanilla screen has no
+    /// Adds one button to the normal party screen that releases every named
+    /// (hero) prisoner in the main party, using the same captivity and relation
+    /// actions as the vanilla party-screen "let go" conversation. Regular
+    /// soldier prisoners are left untouched. The vanilla screen has no
     /// release-all affordance, so the button is injected at runtime into the
     /// generated widget tree (see PartyScreenButtonInjector.cs).
     /// </summary>

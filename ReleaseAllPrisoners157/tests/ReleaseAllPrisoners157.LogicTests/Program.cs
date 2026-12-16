@@ -10,9 +10,9 @@ namespace ReleaseAllPrisoners157
         internal static int Main()
         {
             Run("passes the vanilla let-go base relation for heroes", TestHeroesReleasedWithRelation);
-            Run("removes regular troops including wounded", TestRegularsRemovedIncludingWounded);
+            Run("leaves regular troops untouched", TestRegularsLeftUntouched);
             Run("empty roster is a no-op", TestEmptyRosterNoOp);
-            Run("batch release event fires once with every prisoner", TestAnnounceOnceWithAll);
+            Run("batch release event fires once with only heroes", TestAnnounceOnceWithHeroesOnly);
             Run("zero-count entries are ignored", TestZeroCountIgnored);
             Run("gate accepts only the main party normal screen", TestGate);
 
@@ -49,26 +49,25 @@ namespace ReleaseAllPrisoners157
             AssertEqual("lord_a:4", actions.HeroReleases[0], "first hero relation");
             AssertEqual("lord_b:4", actions.HeroReleases[1], "second hero relation");
             AssertEqual(2, summary.HeroCount, "summary heroes");
-            AssertEqual(0, summary.RegularCount, "summary regulars");
             AssertEqual(2, summary.TotalCount, "summary total");
             Assert(summary.AnyReleased, "summary says something was released");
         }
 
-        private static void TestRegularsRemovedIncludingWounded()
+        private static void TestRegularsLeftUntouched()
         {
             var actions = new FakeActions();
             var entries = new[]
             {
-                Entry("looter", isHero: false, number: 5, woundedNumber: 2)
+                Entry("looter", isHero: false, number: 5)
             };
 
             PrisonerReleaseSummary summary = PrisonerReleaseCoordinator.Release(entries, actions);
 
-            AssertEqual(1, actions.TroopRemovals.Count, "troop removal count");
-            AssertEqual("looter:5:2", actions.TroopRemovals[0], "removal includes wounded");
+            AssertEqual(0, actions.HeroReleases.Count, "no hero releases");
+            AssertEqual(0, actions.Announcements.Count, "no announcement");
             AssertEqual(0, summary.HeroCount, "summary heroes");
-            AssertEqual(5, summary.RegularCount, "summary regulars");
-            AssertEqual(5, summary.TotalCount, "summary total");
+            AssertEqual(0, summary.TotalCount, "summary total");
+            Assert(!summary.AnyReleased, "nothing released");
         }
 
         private static void TestEmptyRosterNoOp()
@@ -85,22 +84,24 @@ namespace ReleaseAllPrisoners157
             Assert(!summary.AnyReleased, "nothing released");
         }
 
-        private static void TestAnnounceOnceWithAll()
+        private static void TestAnnounceOnceWithHeroesOnly()
         {
             var actions = new FakeActions();
             var entries = new[]
             {
                 Entry("lord_a", isHero: true, number: 1),
-                Entry("looter", isHero: false, number: 3, woundedNumber: 1),
+                Entry("looter", isHero: false, number: 3),
                 Entry("lord_b", isHero: true, number: 1)
             };
 
             PrisonerReleaseSummary summary = PrisonerReleaseCoordinator.Release(entries, actions);
 
+            AssertEqual(2, actions.HeroReleases.Count, "hero release count");
             AssertEqual(1, actions.Announcements.Count, "announcement count");
-            AssertEqual("lord_a,looter,lord_b", string.Join(",", actions.Announcements[0]), "announced troops");
-            AssertEqual(5, summary.TotalCount, "summary total");
-            AssertEqual(3, actions.TotalCalls - 1, "all releases happened before one announcement");
+            AssertEqual("lord_a,lord_b", string.Join(",", actions.Announcements[0]), "announced troops");
+            AssertEqual(2, summary.HeroCount, "summary heroes");
+            AssertEqual(2, summary.TotalCount, "summary total");
+            AssertEqual(2, actions.TotalCalls - 1, "all hero releases happened before one announcement");
         }
 
         private static void TestZeroCountIgnored()
@@ -164,10 +165,9 @@ namespace ReleaseAllPrisoners157
         private static PrisonerReleaseEntry<string> Entry(
             string troop,
             bool isHero,
-            int number,
-            int woundedNumber = 0)
+            int number)
         {
-            return new PrisonerReleaseEntry<string>(troop, isHero, number, woundedNumber);
+            return new PrisonerReleaseEntry<string>(troop, isHero, number);
         }
 
         private static void Assert(bool condition, string message)
@@ -189,20 +189,13 @@ namespace ReleaseAllPrisoners157
         private sealed class FakeActions : IPrisonerReleaseActions<string>
         {
             internal readonly List<string> HeroReleases = new List<string>();
-            internal readonly List<string> TroopRemovals = new List<string>();
             internal readonly List<List<string>> Announcements = new List<List<string>>();
 
-            internal int TotalCalls =>
-                HeroReleases.Count + TroopRemovals.Count + Announcements.Count;
+            internal int TotalCalls => HeroReleases.Count + Announcements.Count;
 
             public void ReleaseHero(string troop, int letGoBaseRelation)
             {
                 HeroReleases.Add(troop + ":" + letGoBaseRelation);
-            }
-
-            public void RemoveRegularTroops(string troop, int number, int woundedNumber)
-            {
-                TroopRemovals.Add(troop + ":" + number + ":" + woundedNumber);
             }
 
             public void AnnounceReleased(IReadOnlyList<PrisonerReleaseEntry<string>> released)

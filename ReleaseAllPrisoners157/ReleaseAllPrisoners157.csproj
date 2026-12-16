@@ -8,7 +8,7 @@
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
     <FileVersion>1.0.0.0</FileVersion>
     <Product>Release All Prisoners (v1.5.7 Compatible)</Product>
-    <Description>Adds a Release All button to the normal party screen that releases every prisoner in the main party for Bannerlord 1.5.7.</Description>
+    <Description>Adds a Release All button to the normal party screen that releases every named (hero) prisoner in the main party for Bannerlord 1.5.7, leaving regular soldiers untouched.</Description>
     <Company>ReleaseAllPrisoners157</Company>
     <Copyright>Free to use and share.</Copyright>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>

@@ -222,7 +222,7 @@ namespace ReleaseAllPrisoners157
 
             PartyBase mainParty = PartyBase.MainParty;
             TroopRoster roster = mainParty?.PrisonRoster;
-            _button.IsDisabled = roster == null || roster.TotalManCount <= 0;
+            _button.IsDisabled = PrisonerReleaseService.CountHeroPrisoners(roster) <= 0;
         }
 
         private static void OnReleaseAllClicked(Widget _)
@@ -239,10 +239,10 @@ namespace ReleaseAllPrisoners157
 
                 PartyBase mainParty = PartyBase.MainParty;
                 TroopRoster roster = mainParty?.PrisonRoster;
-                if (roster == null || roster.TotalManCount <= 0)
+                if (PrisonerReleaseService.CountHeroPrisoners(roster) <= 0)
                 {
                     ShowMessage(
-                        new TextObject("{=releaseall157None}There are no prisoners in your party."),
+                        new TextObject("{=releaseall157None}There are no named prisoners in your party."),
                         Colors.Yellow);
                     lock (Sync)
                     {
@@ -270,20 +270,19 @@ namespace ReleaseAllPrisoners157
 
                 if (summary.AnyReleased)
                 {
-                    var message = new TextObject("{=releaseall157Done}Prisoners released: {COUNT}.");
-                    message.SetTextVariable("COUNT", summary.TotalCount.ToString());
+                    var message = new TextObject("{=releaseall157Done}Named prisoners released: {COUNT}.");
+                    message.SetTextVariable("COUNT", summary.HeroCount.ToString());
                     InformationManager.DisplayMessage(new InformationMessage(
                         message.ToString(),
                         Colors.Green));
 
                     Log.Write(
-                        "released " + summary.HeroCount + " hero(es) and "
-                        + summary.RegularCount + " regular prisoner(s).");
+                        "released " + summary.HeroCount + " named (hero) prisoner(s); regular troops left untouched.");
                 }
                 else
                 {
                     ShowMessage(
-                        new TextObject("{=releaseall157None}There are no prisoners in your party."),
+                        new TextObject("{=releaseall157None}There are no named prisoners in your party."),
                         Colors.Yellow);
                 }
             }
@@ -305,7 +304,7 @@ namespace ReleaseAllPrisoners157
         {
             try
             {
-                var error = new TextObject("{=releaseall157Error}Could not release prisoners: {MESSAGE}");
+                var error = new TextObject("{=releaseall157Error}Could not release named prisoners: {MESSAGE}");
                 error.SetTextVariable("MESSAGE", ex.Message);
                 InformationManager.DisplayMessage(new InformationMessage(
                     error.ToString(),
