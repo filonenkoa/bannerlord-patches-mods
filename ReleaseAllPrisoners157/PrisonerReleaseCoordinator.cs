@@ -5,7 +5,7 @@ namespace ReleaseAllPrisoners157
     internal interface IPrisonerReleaseActions<T>
         where T : class
     {
-        void ReleaseHero(T troop, int relationBonus);
+        void ReleaseHero(T troop, int letGoBaseRelation);
 
         void RemoveRegularTroops(T troop, int number, int woundedNumber);
 
@@ -31,13 +31,17 @@ namespace ReleaseAllPrisoners157
 
     /// <summary>
     /// Applies the same release rules the party-screen conversation uses: each
-    /// hero is released by choice (with the +4 relation bonus), regular troops
-    /// are removed from the roster including their wounded, and the campaign is
-    /// told once, after everything, through OnPrisonerReleased.
+    /// hero is released by choice with the vanilla let-go base relation input,
+    /// regular troops are removed from the roster including their wounded, and
+    /// the campaign is told once, after everything, through OnPrisonerReleased.
     /// </summary>
     internal static class PrisonerReleaseCoordinator
     {
-        internal const int RelationBonus = 4;
+        // Vanilla LordConversationsCampaignBehavior's let-go consequence passes
+        // 4 to ChangeRelationAction.ApplyPlayerRelation. That action then runs
+        // DiplomacyModel.GetEffectiveRelationChange, so 4 is a base input, not
+        // a flat final gain: Charm skill, perks and traits scale it.
+        internal const int LetGoBaseRelation = 4;
 
         internal static PrisonerReleaseSummary Release<T>(
             IReadOnlyList<PrisonerReleaseEntry<T>> entries,
@@ -63,7 +67,7 @@ namespace ReleaseAllPrisoners157
 
                 if (entry.IsHero)
                 {
-                    actions.ReleaseHero(entry.Troop, RelationBonus);
+                    actions.ReleaseHero(entry.Troop, LetGoBaseRelation);
                     heroCount++;
                 }
                 else

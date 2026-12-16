@@ -8,10 +8,15 @@ using TaleWorlds.Core;
 namespace ReleaseAllPrisoners157
 {
     /// <summary>
-    /// Reads the real main-party prison roster and releases every prisoner:
-    /// heroes go through the same ReleasedByChoice action the party-screen
-    /// conversation uses (plus the +4 relation bonus), regular troops are
-    /// removed with their wounded, and OnPrisonerReleased is raised once.
+    /// Reads the real main-party prison roster and releases every prisoner.
+    /// Each hero is looped through the same two campaign actions that the
+    /// vanilla party-screen "let go" conversation consequence performs, without
+    /// opening a conversation scene: EndCaptivityAction.ApplyByReleasedByChoice
+    /// followed by ChangeRelationAction.ApplyPlayerRelation(hero, 4). The
+    /// relation call applies the game's DiplomacyModel scaling (Charm skill,
+    /// perks and traits), so its effective gain matches one-by-one release.
+    /// Regular troops cannot be released through conversation; they are removed
+    /// from the roster with their wounded, and OnPrisonerReleased is raised once.
     /// </summary>
     internal static class PrisonerReleaseService
     {
@@ -67,14 +72,16 @@ namespace ReleaseAllPrisoners157
                 _releasedSnapshot = releasedSnapshot;
             }
 
-            public void ReleaseHero(CharacterObject troop, int relationBonus)
+            public void ReleaseHero(CharacterObject troop, int letGoBaseRelation)
             {
                 Hero hero = troop.HeroObject;
                 if (hero != null)
                 {
-                    // The same path as the party-screen "let go" conversation.
+                    // Same calls as LordConversationsCampaignBehavior's
+                    // conversation_player_let_prisoner_go_on_consequence, but
+                    // invoked directly for each hero without a conversation scene.
                     EndCaptivityAction.ApplyByReleasedByChoice(hero, Hero.MainHero);
-                    ChangeRelationAction.ApplyPlayerRelation(hero, relationBonus);
+                    ChangeRelationAction.ApplyPlayerRelation(hero, letGoBaseRelation);
                 }
 
                 // EndCaptivityAction normally removes the hero itself. Remove a

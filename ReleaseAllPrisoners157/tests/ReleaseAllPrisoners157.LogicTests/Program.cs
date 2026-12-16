@@ -9,7 +9,7 @@ namespace ReleaseAllPrisoners157
 
         internal static int Main()
         {
-            Run("releases heroes with the +4 relation bonus", TestHeroesReleasedWithRelation);
+            Run("passes the vanilla let-go base relation for heroes", TestHeroesReleasedWithRelation);
             Run("removes regular troops including wounded", TestRegularsRemovedIncludingWounded);
             Run("empty roster is a no-op", TestEmptyRosterNoOp);
             Run("batch release event fires once with every prisoner", TestAnnounceOnceWithAll);
@@ -195,9 +195,9 @@ namespace ReleaseAllPrisoners157
             internal int TotalCalls =>
                 HeroReleases.Count + TroopRemovals.Count + Announcements.Count;
 
-            public void ReleaseHero(string troop, int relationBonus)
+            public void ReleaseHero(string troop, int letGoBaseRelation)
             {
-                HeroReleases.Add(troop + ":" + relationBonus);
+                HeroReleases.Add(troop + ":" + letGoBaseRelation);
             }
 
             public void RemoveRegularTroops(string troop, int number, int woundedNumber)

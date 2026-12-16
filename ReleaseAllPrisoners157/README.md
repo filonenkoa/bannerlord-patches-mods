@@ -27,9 +27,17 @@ does not touch `SmithingEssentials.dll` or any existing module's hotkeys.
 Open the normal party screen. A **Release all** button appears on the right side
 of the **Prisoners** header of your party. Click it:
 
-- every hero prisoner is released with the vanilla `ReleasedByChoice` action and
-  gains **+4 relation** with the player, exactly like the party-screen "let go"
-  conversation;
+- every hero prisoner is released with the exact same two campaign actions as
+  the party-screen "let go" conversation, without opening a scene or
+  conversation:
+  `EndCaptivityAction.ApplyByReleasedByChoice(hero, Hero.MainHero)` and
+  `ChangeRelationAction.ApplyPlayerRelation(hero, 4)`;
+- the `4` is the vanilla let-go **base** relation input, not a flat result.
+  `ChangeRelationAction` passes it through the game's
+  `DiplomacyModel.GetEffectiveRelationChange`, which applies the player's Charm
+  skill (0.5% per point), Charm perks and trait modifiers. The actual relation
+  gain is therefore the same as one-by-one release, and can be much higher than
+  4;
 - every regular prisoner stack is removed, **including wounded prisoners**;
 - `OnPrisonerReleased` is raised once for the full released roster, like the
   vanilla party-screen Done handler.
@@ -95,9 +103,9 @@ dependency-free logic test harness:
 dotnet run --project .\ReleaseAllPrisoners157\tests\ReleaseAllPrisoners157.LogicTests\ReleaseAllPrisoners157.LogicTests.csproj -c Release
 ```
 
-Tests cover hero release with the +4 bonus, regular troop removal including
-wounded counts, the empty-roster no-op, the single batch event, zero-count
-entries, and the main-party-normal-screen gate.
+Tests cover hero release with the let-go base relation input, regular troop
+removal including wounded counts, the empty-roster no-op, the single batch
+event, zero-count entries, and the main-party-normal-screen gate.
 
 ## Log
 
