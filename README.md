@@ -126,8 +126,26 @@ ReleaseAllPrisoners157\  Release all button in the normal party screen
 RBMLedgerSaveFix157\     Caps RBM Campaign's packed history strings below the save entry limit
 tests\                   eligibility tests and a manual integration harness
 tools\install-module.ps1 local install helper with SHA-256 verification
+tools\repair-rbm-ledger-saves.ps1  repairs saves with oversized RBM history strings
 build-all.ps1            builds all ten projects
 ```
+
+## Repair already-broken RBM ledger saves
+
+`tools\repair-rbm-ledger-saves.ps1` repairs saves that already contain an oversized RBM Campaign
+finance/settlement history string (usually the newest saves fail with `Array dimensions exceeded
+supported range`). Close the game first, then pass a `.sav` file or a directory:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\repair-rbm-ledger-saves.ps1 `
+  -Path 'C:\Users\Alex\Documents\Mount and Blade II Bannerlord\Game Saves'
+```
+
+The script backs up each original save into `_RBMRepairBackup_YYYYMMDD_HHmmss` next to it, replaces the
+oldest comma-separated history columns with `-` until the string fits (30000 UTF-8 bytes by default),
+rebuilds the strings archive with valid 16-bit lengths, and verifies the repaired file by reading it
+back. Other saves and all non-history data are left untouched. Enable `RBMLedgerSaveFix157` before
+making new saves so the problem does not recur.
 
 Compiled output (`bin\`, `obj\`, `dist\`) and runtime logs are ignored by git and are not committed.
 

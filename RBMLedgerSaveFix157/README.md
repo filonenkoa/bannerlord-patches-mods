@@ -53,9 +53,10 @@ cannot trigger the same save limit.
 ## Important limitation
 
 This mod prevents **future** occurrences. It cannot load a save that already
-contains an oversized history entry; such a save needs its `lines` value
-repaired separately. Install this mod before making new saves from an older
-working save.
+contains an oversized history entry; use
+`tools\repair-rbm-ledger-saves.ps1` from the repository to repair an already
+broken save (close the game first; the script backs up the original file).
+Install this mod before making new saves from a repaired or older working save.
 
 ## Requirements
 
